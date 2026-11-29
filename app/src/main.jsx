@@ -27,6 +27,7 @@ const waitForCriticalFonts = () => {
     document.fonts.load('900 54px "Barlow Condensed"'),
     document.fonts.load('700 11px "Barlow Condensed"'),
     document.fonts.load('500 10px "DM Mono"'),
+    document.fonts.load('700 10px "Hisab Digits"', '0123456789'),
   ]);
   const timeout = new Promise((resolve) => window.setTimeout(resolve, 1500));
   return Promise.race([fontsReady, timeout]);

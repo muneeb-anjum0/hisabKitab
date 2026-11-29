@@ -1,3 +1,4 @@
+import AmountInput from '../components/common/AmountInput';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useData } from '../contexts/data';
@@ -57,19 +58,6 @@ export default function Funds() {
             </div>
           )}
         </Link>
-        {fund.archived && owner && (
-          <button
-            className="restore-fund-inline"
-            type="button"
-            onClick={() =>
-              data
-                .updateFund(fund.id, { archived: false })
-                .catch((error) => data.setToast({ type: 'error', message: error.message }))
-            }
-          >
-            RESTORE
-          </button>
-        )}
         <FundManagement fund={fund} owner={owner} />
       </article>
     );
@@ -169,7 +157,7 @@ function NewFund({ onClose, onSave }) {
           </summary>
           <div>
             <Field label="MONTHLY SPENDING LIMIT (RS., OPTIONAL)">
-              <input
+              <AmountInput
                 type="number"
                 min="0"
                 step="1"
@@ -184,7 +172,7 @@ function NewFund({ onClose, onSave }) {
               />
             </Field>
             <Field label="SAVINGS GOAL (RS., OPTIONAL)">
-              <input
+              <AmountInput
                 type="number"
                 min="0"
                 step="1"

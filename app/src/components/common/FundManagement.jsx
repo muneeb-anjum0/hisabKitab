@@ -1,3 +1,4 @@
+import AmountInput from './AmountInput';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -71,11 +72,13 @@ export default function FundManagement({ fund, owner, detail = false, onChoose }
               <button role="menuitem" autoFocus onClick={() => choose('edit')}>
                 EDIT FUND
               </button>
-              {!fund.archived && (
-                <button role="menuitem" onClick={() => choose('archive')}>
-                  ARCHIVE FUND
-                </button>
-              )}
+              <button
+                role="menuitem"
+                className={fund.archived ? 'fund-menu-restore' : undefined}
+                onClick={() => choose('archive')}
+              >
+                {fund.archived ? 'RESTORE FUND' : 'ARCHIVE FUND'}
+              </button>
               <button role="menuitem" onClick={() => choose('delete')}>
                 DELETE FUND
               </button>
@@ -165,7 +168,7 @@ export function EditFund({ fund, onClose, onSave }) {
           />
         </Field>
         <Field label="MONTHLY SPENDING LIMIT (RS., OPTIONAL)">
-          <input
+          <AmountInput
             type="number"
             min="0"
             step="1"
@@ -180,7 +183,7 @@ export function EditFund({ fund, onClose, onSave }) {
           />
         </Field>
         <Field label="SAVINGS GOAL (RS., OPTIONAL)">
-          <input
+          <AmountInput
             type="number"
             min="0"
             step="1"

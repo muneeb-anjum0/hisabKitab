@@ -10,7 +10,7 @@
   --line: 3px;
   --shadow: 6px 6px 0 var(--ink);
   --display: 'Barlow Condensed', Impact, sans-serif;
-  --utility: 'DM Mono', monospace;
+  --utility: 'Hisab Digits', 'DM Mono', monospace;
   --scribble: 'Permanent Marker', cursive;
   --fast: 160ms;
 }
