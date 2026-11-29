@@ -20,6 +20,8 @@ service cloud.firestore {
         && data.accent in ['blue', 'red', 'green', 'purple', 'yellow']
         && (!('monthlyBudget' in data) || (data.monthlyBudget is number
           && data.monthlyBudget >= 0 && data.monthlyBudget < 1000000000000))
+        && (!('goalAmount' in data) || (data.goalAmount is number
+          && data.goalAmount >= 0 && data.goalAmount < 1000000000000))
         && data.archived is bool;
     }
     function validExpense(data) {
@@ -79,7 +81,13 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isSelf(uid);
       allow create, update: if isSelf(uid)
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == request.auth.token.email
+        && (!('spendingLimitPercent' in request.resource.data)
+          || (request.resource.data.spendingLimitPercent is int
+            && request.resource.data.spendingLimitPercent >= 1
+            && request.resource.data.spendingLimitPercent <= 100))
+        && (!('darkMode' in request.resource.data)
+          || request.resource.data.darkMode is bool);
       allow delete: if false;
     }
     match /publicProfiles/{uid} {
@@ -98,7 +106,7 @@ service cloud.firestore {
       allow update: if isOwner(fid)
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'type', 'accent', 'archived', 'sortOrder', 'monthlyBudget', 'updatedAt'])
+          .hasOnly(['name', 'type', 'accent', 'archived', 'sortOrder', 'monthlyBudget', 'goalAmount', 'updatedAt'])
         && validFund(request.resource.data);
       allow delete: if isOwner(fid) && !existsAfter(memberPath(fid));
     }

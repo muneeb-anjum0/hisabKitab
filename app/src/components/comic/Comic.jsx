@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
-export function Panel({ children, className = '', as: Tag = 'section', ...props }) {
+export function Panel({
+  children,
+  className = "",
+  as: Tag = "section",
+  ...props
+}) {
   return (
     <Tag className={`panel ${className}`} {...props}>
       {children}
@@ -9,7 +20,12 @@ export function Panel({ children, className = '', as: Tag = 'section', ...props 
   );
 }
 
-export function Button({ children, variant = 'ink', className = '', ...props }) {
+export function Button({
+  children,
+  variant = "ink",
+  className = "",
+  ...props
+}) {
   return (
     <button className={`ink-button ${variant} ${className}`} {...props}>
       {children}
@@ -17,7 +33,11 @@ export function Button({ children, variant = 'ink', className = '', ...props }) 
   );
 }
 
-export function Empty({ title = 'THIS PLACE IS TOO QUIET…', children, action }) {
+export function Empty({
+  title = "THIS PLACE IS TOO QUIET…",
+  children,
+  action,
+}) {
   return (
     <div className="empty">
       <div className="empty-burst">?</div>
@@ -28,7 +48,7 @@ export function Empty({ title = 'THIS PLACE IS TOO QUIET…', children, action }
   );
 }
 
-export function Field({ label, error, children, className = '' }) {
+export function Field({ label, error, children, className = "" }) {
   return (
     <label className={`field ${className}`}>
       <span>{label}</span>
@@ -52,22 +72,25 @@ export function ComicSelect({
   const menu = useRef(null);
   const pickTimer = useRef(null);
   const selected =
-    options.find(([id]) => id === value)?.[1] || options[0]?.[1] || 'Nothing to pick';
+    options.find(([id]) => id === value)?.[1] ||
+    options[0]?.[1] ||
+    "Nothing to pick";
 
   useEffect(() => {
     if (!open) return undefined;
     const close = (event) => {
       if (
-        event.key === 'Escape' ||
-        (!root.current?.contains(event.target) && !menu.current?.contains(event.target))
+        event.key === "Escape" ||
+        (!root.current?.contains(event.target) &&
+          !menu.current?.contains(event.target))
       )
         setOpen(false);
     };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
     return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
     };
   }, [open]);
 
@@ -83,36 +106,31 @@ export function ComicSelect({
     }, 520);
   };
 
-  const popover =
-    open &&
-    createPortal(
-      <div
-        className="comic-options-layer"
-        onPointerDown={(event) => event.target === event.currentTarget && setOpen(false)}
-      >
-        <div className="comic-options" ref={menu} role="listbox" aria-label={label}>
-          {options.map(([id, text], index) => (
-            <button
-              type="button"
-              data-comic-option
-              role="option"
-              aria-selected={id === value}
-              className={picked === id ? 'comic-option-picked' : ''}
-              style={{ '--option-index': index }}
-              key={id}
-              onClick={() => pick(id)}
-            >
-              {text}
-              <b>{picked === id ? 'POW!' : id === value ? '✓' : ''}</b>
-            </button>
-          ))}
-        </div>
-      </div>,
-      document.body,
-    );
+  const optionsList = open && (
+    <div className="comic-options" ref={menu} role="listbox" aria-label={label}>
+      {options.map(([id, text], index) => (
+        <button
+          type="button"
+          data-comic-option
+          role="option"
+          aria-selected={id === value}
+          className={picked === id ? "comic-option-picked" : ""}
+          style={{ "--option-index": index }}
+          key={id}
+          onClick={() => pick(id)}
+        >
+          {text}
+          <b>{picked === id ? "POW!" : id === value ? "✓" : ""}</b>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <>
-      <div className={`comic-select ${open ? 'open' : ''} ${compact ? 'compact' : ''}`} ref={root}>
+      <div
+        className={`comic-select ${open ? "open" : ""} ${compact ? "compact" : ""}`}
+        ref={root}
+      >
         <span>{label}</span>
         <button
           type="button"
@@ -128,35 +146,54 @@ export function ComicSelect({
           <b>▾</b>
         </button>
       </div>
-      {popover}
+      {open &&
+        createPortal(
+          <div
+            className="comic-options-layer"
+            onPointerDown={(event) =>
+              event.target === event.currentTarget && setOpen(false)
+            }
+          >
+            {optionsList}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
 
 const monthNames = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
 ];
-const padDate = (value) => String(value).padStart(2, '0');
+const padDate = (value) => String(value).padStart(2, "0");
 
-export function ComicDatePicker({ label, value, onChange, mode = 'date', allowClear = false }) {
+export function ComicDatePicker({
+  label,
+  value,
+  onChange,
+  mode = "date",
+  allowClear = false,
+}) {
   const [open, setOpen] = useState(false);
-  const initial = /^\d{4}-\d{2}/.test(value || '') ? value : new Date().toISOString().slice(0, 10);
+  const initial = /^\d{4}-\d{2}/.test(value || "")
+    ? value
+    : new Date().toISOString().slice(0, 10);
   const [view, setView] = useState(() => ({
     year: Number(initial.slice(0, 4)),
     month: Number(initial.slice(5, 7)) - 1,
   }));
-  const selectedDay = mode === 'date' ? Number(String(value).slice(8, 10)) : 0;
+  const selectedDay = mode === "date" ? Number(String(value).slice(8, 10)) : 0;
   const shift = (amount) =>
     setView((current) => {
       const next = new Date(current.year, current.month + amount, 1);
@@ -171,124 +208,133 @@ export function ComicDatePicker({ label, value, onChange, mode = 'date', allowCl
     setOpen(false);
   };
   const days =
-    mode === 'date'
+    mode === "date"
       ? Array.from(
           { length: new Date(view.year, view.month + 1, 0).getDate() },
           (_, index) => index + 1,
         )
       : [];
   const blanks =
-    mode === 'date'
-      ? Array.from({ length: (new Date(view.year, view.month, 1).getDay() + 6) % 7 })
+    mode === "date"
+      ? Array.from({
+          length: (new Date(view.year, view.month, 1).getDay() + 6) % 7,
+        })
       : [];
   const display = value
-    ? mode === 'month'
+    ? mode === "month"
       ? `${monthNames[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`
-      : new Date(`${value}T12:00:00`).toLocaleDateString('en-PK', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
+      : new Date(`${value}T12:00:00`).toLocaleDateString("en-PK", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
         })
-    : 'Pick a date';
+    : "Pick a date";
 
   useEffect(() => {
     if (!open) return undefined;
-    const close = (event) => event.key === 'Escape' && setOpen(false);
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
+    const close = (event) => event.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
   }, [open]);
 
-  const calendar =
-    open &&
-    createPortal(
-      <div
-        className="comic-options-layer"
-        onPointerDown={(event) => event.target === event.currentTarget && setOpen(false)}
-      >
-        <section className="comic-calendar" role="dialog" aria-modal="true" aria-label={label}>
-          <header>
+  const calendar = open && (
+    <section
+      className="comic-calendar"
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+    >
+      <header>
+        <button
+          type="button"
+          onClick={() =>
+            mode === "month"
+              ? setView({ ...view, year: view.year - 1 })
+              : shift(-1)
+          }
+          aria-label="Previous"
+        >
+          ←
+        </button>
+        <b>
+          {mode === "month"
+            ? view.year
+            : `${monthNames[view.month]} ${view.year}`}
+        </b>
+        <button
+          type="button"
+          onClick={() =>
+            mode === "month"
+              ? setView({ ...view, year: view.year + 1 })
+              : shift(1)
+          }
+          aria-label="Next"
+        >
+          →
+        </button>
+      </header>
+      {mode === "month" ? (
+        <div className="comic-months">
+          {monthNames.map((month, index) => (
             <button
               type="button"
-              onClick={() =>
-                mode === 'month' ? setView({ ...view, year: view.year - 1 }) : shift(-1)
+              className={
+                value === `${view.year}-${padDate(index + 1)}` ? "selected" : ""
               }
-              aria-label="Previous"
+              onClick={() => chooseMonth(index)}
+              key={month}
             >
-              ←
+              {month}
             </button>
-            <b>{mode === 'month' ? view.year : `${monthNames[view.month]} ${view.year}`}</b>
-            <button
-              type="button"
-              onClick={() =>
-                mode === 'month' ? setView({ ...view, year: view.year + 1 }) : shift(1)
-              }
-              aria-label="Next"
-            >
-              →
-            </button>
-          </header>
-          {mode === 'month' ? (
-            <div className="comic-months">
-              {monthNames.map((month, index) => (
-                <button
-                  type="button"
-                  className={value === `${view.year}-${padDate(index + 1)}` ? 'selected' : ''}
-                  onClick={() => chooseMonth(index)}
-                  key={month}
-                >
-                  {month}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <>
-              <div className="comic-weekdays">
-                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
-                  <b key={`${day}-${index}`}>{day}</b>
-                ))}
-              </div>
-              <div className="comic-days">
-                {blanks.map((_, index) => (
-                  <i key={`blank-${index}`} />
-                ))}
-                {days.map((day) => (
-                  <button
-                    type="button"
-                    className={
-                      day === selectedDay &&
-                      value?.startsWith(`${view.year}-${padDate(view.month + 1)}`)
-                        ? 'selected'
-                        : ''
-                    }
-                    onClick={() => chooseDay(day)}
-                    key={day}
-                  >
-                    {day}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-          <footer>
-            {allowClear && (
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="comic-weekdays">
+            {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
+              <b key={`${day}-${index}`}>{day}</b>
+            ))}
+          </div>
+          <div className="comic-days">
+            {blanks.map((_, index) => (
+              <i key={`blank-${index}`} />
+            ))}
+            {days.map((day) => (
               <button
                 type="button"
-                onClick={() => {
-                  onChange('');
-                  setOpen(false);
-                }}
+                className={
+                  day === selectedDay &&
+                  value?.startsWith(`${view.year}-${padDate(view.month + 1)}`)
+                    ? "selected"
+                    : ""
+                }
+                onClick={() => chooseDay(day)}
+                key={day}
               >
-                CLEAR IT
+                {day}
               </button>
-            )}
-            <button type="button" onClick={() => setOpen(false)}>
-              NEVER MIND
-            </button>
-          </footer>
-        </section>
-      </div>,
-      document.body,
-    );
+            ))}
+          </div>
+        </>
+      )}
+      <footer>
+        {allowClear && (
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              setOpen(false);
+            }}
+          >
+            CLEAR IT
+          </button>
+        )}
+        <button type="button" onClick={() => setOpen(false)}>
+          NEVER MIND
+        </button>
+      </footer>
+    </section>
+  );
 
   return (
     <>
@@ -297,10 +343,13 @@ export function ComicDatePicker({ label, value, onChange, mode = 'date', allowCl
         <button
           type="button"
           onClick={() => {
-            const source = /^\d{4}-\d{2}/.test(value || '')
+            const source = /^\d{4}-\d{2}/.test(value || "")
               ? value
               : new Date().toISOString().slice(0, 10);
-            setView({ year: Number(source.slice(0, 4)), month: Number(source.slice(5, 7)) - 1 });
+            setView({
+              year: Number(source.slice(0, 4)),
+              month: Number(source.slice(5, 7)) - 1,
+            });
             setOpen(true);
           }}
           aria-haspopup="dialog"
@@ -310,12 +359,29 @@ export function ComicDatePicker({ label, value, onChange, mode = 'date', allowCl
           <b>▾</b>
         </button>
       </div>
-      {calendar}
+      {open &&
+        createPortal(
+          <div
+            className="comic-options-layer"
+            onPointerDown={(event) =>
+              event.target === event.currentTarget && setOpen(false)
+            }
+          >
+            {calendar}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
 
-export function Modal({ title, onClose, children, wide = false }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  wide = false,
+  tone = "neutral",
+}) {
   const dialogRef = useRef(null);
   const backdropRef = useRef(null);
   const closeTimerRef = useRef(null);
@@ -330,7 +396,8 @@ export function Modal({ title, onClose, children, wide = false }) {
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
-    if (document.activeElement?.matches?.('input, textarea, select')) document.activeElement.blur();
+    if (document.activeElement?.matches?.("input, textarea, select"))
+      document.activeElement.blur();
     setClosing(true);
     closeTimerRef.current = window.setTimeout(() => onCloseRef.current(), 220);
   }, []);
@@ -356,41 +423,18 @@ export function Modal({ title, onClose, children, wide = false }) {
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    const settleTimers = [];
-    const focusTimer = window.setTimeout(() => {
-      const target = dialog?.querySelector('[data-autofocus]');
-      if (!target || closingRef.current) return;
-      target.focus({ preventScroll: true });
-      const keepOpeningAtTop = () => {
-        if (closingRef.current) return;
-        dialog.scrollTop = 0;
-        if (backdropRef.current) backdropRef.current.scrollTop = 0;
-      };
-      window.requestAnimationFrame(keepOpeningAtTop);
-      settleTimers.push(window.setTimeout(keepOpeningAtTop, 120));
-      settleTimers.push(window.setTimeout(keepOpeningAtTop, 300));
-    }, 320);
-    return () => {
-      window.clearTimeout(focusTimer);
-      settleTimers.forEach((timer) => window.clearTimeout(timer));
-    };
-  }, [title]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
     const focusable = () => [
       ...dialog.querySelectorAll(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]',
+        "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]",
       ),
     ];
     const focusTimer = window.setTimeout(() => {
-      if (!dialog.querySelector('[data-autofocus]'))
-        focusable()[0]?.focus?.({ preventScroll: true });
+      dialog.querySelector(".modal-close")?.focus({ preventScroll: true });
     }, 320);
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') requestClose();
-      if (event.key !== 'Tab') return;
+      if (event.key === "Escape") requestClose();
+      if (event.key !== "Tab") return;
       const items = focusable();
       if (!items.length) return;
       const firstItem = items[0];
@@ -403,25 +447,31 @@ export function Modal({ title, onClose, children, wide = false }) {
         firstItem.focus();
       }
     };
-    document.body.classList.add('modal-open');
+    document.body.classList.add("modal-open");
     const fitViewport = () => {
       if (closingRef.current) return;
       const viewport = window.visualViewport;
       if (!viewport) return;
-      backdropRef.current?.style.setProperty('--modal-viewport-height', `${viewport.height}px`);
-      backdropRef.current?.style.setProperty('--modal-viewport-top', `${viewport.offsetTop}px`);
+      backdropRef.current?.style.setProperty(
+        "--modal-viewport-height",
+        `${viewport.height}px`,
+      );
+      backdropRef.current?.style.setProperty(
+        "--modal-viewport-top",
+        `${viewport.offsetTop}px`,
+      );
     };
     fitViewport();
-    window.visualViewport?.addEventListener('resize', fitViewport);
-    window.visualViewport?.addEventListener('scroll', fitViewport);
-    document.addEventListener('keydown', onKeyDown);
+    window.visualViewport?.addEventListener("resize", fitViewport);
+    window.visualViewport?.addEventListener("scroll", fitViewport);
+    document.addEventListener("keydown", onKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
       window.clearTimeout(closeTimerRef.current);
-      document.body.classList.remove('modal-open');
-      window.visualViewport?.removeEventListener('resize', fitViewport);
-      window.visualViewport?.removeEventListener('scroll', fitViewport);
-      document.removeEventListener('keydown', onKeyDown);
+      document.body.classList.remove("modal-open");
+      window.visualViewport?.removeEventListener("resize", fitViewport);
+      window.visualViewport?.removeEventListener("scroll", fitViewport);
+      document.removeEventListener("keydown", onKeyDown);
       previousFocus?.focus?.();
     };
   }, [requestClose]);
@@ -429,12 +479,14 @@ export function Modal({ title, onClose, children, wide = false }) {
   return createPortal(
     <div
       ref={backdropRef}
-      className={`modal-backdrop ${closing ? 'is-closing' : ''}`}
-      onMouseDown={(event) => event.target === event.currentTarget && requestClose()}
+      className={`modal-backdrop ${closing ? "is-closing" : ""}`}
+      onMouseDown={(event) =>
+        event.target === event.currentTarget && requestClose()
+      }
     >
       <section
         ref={dialogRef}
-        className={`modal panel ${wide ? 'wide' : ''}`}
+        className={`modal panel modal-${tone} ${wide ? "wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -444,7 +496,11 @@ export function Modal({ title, onClose, children, wide = false }) {
             <div className="torn-label">DO THE MATH</div>
             <h2 id="modal-title">{title}</h2>
           </div>
-          <button className="modal-close" onClick={requestClose} aria-label="Close">
+          <button
+            className="modal-close"
+            onClick={requestClose}
+            aria-label="Close"
+          >
             ×
           </button>
         </header>

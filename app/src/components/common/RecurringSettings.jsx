@@ -48,8 +48,7 @@ export default function RecurringSettings() {
     }
   };
   return (
-    <div className="panel settings recurring-settings">
-      <h2>RECURRING MONEY</h2>
+    <div className="recurring-settings">
       <p>
         Monthly entries are recorded when you next open the app. Due dates are limited to the
         1st–28th.

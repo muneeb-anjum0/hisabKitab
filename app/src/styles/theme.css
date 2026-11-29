@@ -1,0 +1,451 @@
+/* Account appearance lives here so every screen shares the same dark palette. */
+.appearance-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px;
+  border-width: 2px;
+  background: #fffdf8;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.appearance-setting strong {
+  font: 900 20px/1 var(--display);
+}
+.appearance-setting p {
+  margin: 4px 0 0;
+  color: #625e55;
+  font: 500 10px/1.4 var(--utility);
+}
+.theme-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 78px;
+  height: 36px;
+  padding: 4px 5px 4px 9px;
+  border: 2px solid var(--ink);
+  background: #e9e4d9;
+  box-shadow: 2px 2px 0 var(--ink);
+  font: 800 11px var(--utility);
+  transition:
+    background 160ms,
+    transform 160ms,
+    box-shadow 160ms;
+}
+.theme-switch i {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  background: #fffdf8;
+  transition: transform 160ms;
+}
+.theme-switch[aria-checked="true"] {
+  flex-direction: row-reverse;
+  padding-inline: 5px 9px;
+  background: #687fd2;
+  color: #fff;
+}
+.theme-switch:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] {
+  --ink: #eeeae2;
+  --paper: #151719;
+  --white: #202326;
+  --red: #ee6350;
+  --blue: #6b9bf0;
+  --green: #63c58c;
+  --purple: #b18be8;
+  --shadow: 4px 4px 0 #090b0c;
+  color-scheme: dark;
+  background: var(--paper);
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root,
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .content {
+  color: var(--ink);
+  background-color: var(--paper);
+}
+html[data-theme="dark"] body {
+  background-image: radial-gradient(#ffffff0d 0.7px, transparent 0.8px);
+}
+html[data-theme="dark"]
+  :is(
+    .panel,
+    .daily-balance,
+    .daily-month-stats,
+    .daily-safe,
+    .fund-clean-card.fund-strip,
+    .fund-detail-hero,
+    .money-lots,
+    .money-lot,
+    .funds-empty-state,
+    .archive-toggle,
+    .activity-ledger,
+    .activity-filters .filter-toggle,
+    .filter-bar,
+    .profile-grid .category-settings summary,
+    .profile-grid .category-settings-body,
+    .recap-page .summary-banner,
+    .recap-page .summary-insights > span,
+    .recap-page .summary-columns > .panel,
+    .appearance-setting,
+    .modal.panel,
+    .modal .split-box,
+    .modal .form-advanced,
+    .modal .form-advanced > div
+  ) {
+  background: #202326;
+  color: var(--ink);
+  border-color: #aaa69e;
+  box-shadow: 3px 3px 0 #090b0c;
+}
+html[data-theme="dark"]
+  :is(
+    .fund-clean-card .fund-strip-link,
+    .fund-clean-card.archived .fund-strip-link,
+    .fund-clean-card.has-open-fund-menu > .fund-manage,
+    .fund-clean-card.has-open-fund-menu .fund-menu,
+    .fund-clean-card.has-open-fund-menu .fund-menu button,
+    .activity-entry-menu[open] > div,
+    .activity-entry-menu button,
+    .comic-options-layer .comic-options,
+    .comic-options button,
+    .comic-calendar
+  ) {
+  background: #202326;
+  color: var(--ink);
+  border-color: #aaa69e;
+}
+html[data-theme="dark"]
+  :is(
+    .daily-safe,
+    .recap-page .recap-stat-net,
+    .archived-funds-body,
+    .fund-detail-goal
+  ) {
+  background: #25292c;
+}
+html[data-theme="dark"] .profile-grid > .panel.settings {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="dark"] .fund-detail-hero > div:first-child > span,
+html[data-theme="dark"] .fund-clean-card.yellow .fund-icon-badge,
+html[data-theme="dark"] .fund-clean-card.green .fund-icon-badge {
+  color: #12110f;
+}
+html[data-theme="dark"]
+  :is(
+    .daily-balance,
+    .daily-month-stats,
+    .daily-safe,
+    .fund-clean-card.fund-strip,
+    .fund-detail-hero,
+    .money-lots,
+    .money-lot,
+    .recap-page .summary-banner,
+    .recap-page .summary-columns > .panel,
+    .profile-grid > .identity,
+    .profile-grid .category-settings summary,
+    .appearance-setting
+  ) {
+  box-shadow: 3px 3px 0 #090b0c;
+}
+html[data-theme="dark"]
+  :is(
+    .daily-balance > span,
+    .daily-balance > small,
+    .daily-safe p,
+    .daily-stat > span,
+    .fund-clean-title span,
+    .fund-clean-title small,
+    .fund-clean-balance small,
+    .fund-clean-goal,
+    .funds-empty-state p,
+    .archived-funds-body > p,
+    .profile-grid .identity p,
+    .appearance-setting p,
+    .recap-page .summary-title p,
+    .recap-page .recap-stat span,
+    .recap-page .summary-insights > span,
+    .recap-page .chart-explainer,
+    .activity-entry-meta,
+    .money-lot-source,
+    .money-lot-primary small,
+    .money-lot-primary > span,
+    .modal .field > span,
+    .modal .comic-select > span,
+    .modal .swatches legend
+  ) {
+  color: #bcb6aa;
+}
+html[data-theme="dark"]
+  :is(
+    .field input,
+    .field textarea,
+    .field select,
+    .comic-select > button,
+    .filter-bar input,
+    .filter-bar select,
+    .summary-title input,
+    .modal .field input,
+    .modal .field textarea,
+    .modal .comic-select > button
+  ) {
+  background: #191c1e;
+  color: var(--ink);
+  border-color: #8d8981;
+}
+html[data-theme="dark"]
+  :is(.field input, .field textarea, .filter-bar input)::placeholder {
+  color: #918d86;
+}
+html[data-theme="dark"] .modal .field .amount-input {
+  background: #191c1e;
+  border-left-color: var(--modal-accent);
+}
+html[data-theme="dark"] :is(.ink-button, .daily-add-transaction) {
+  background: #303438;
+  color: #f4f1e9;
+  border-color: #aaa69e;
+  box-shadow: 3px 3px 0 #090b0c;
+}
+html[data-theme="dark"]
+  :is(.ink-button.paper, .modal .modal-close, .activity-entry-menu > summary) {
+  background: #25292c;
+  color: var(--ink);
+  border-color: #aaa69e;
+}
+html[data-theme="dark"] .modal.panel::before {
+  background: var(--modal-accent);
+}
+html[data-theme="dark"] .modal .modal-heading,
+html[data-theme="dark"] .money-lot header,
+html[data-theme="dark"] .money-lot > div.money-lot-breakdown {
+  border-color: #686b6b;
+}
+html[data-theme="dark"] .money-lot .money-lot-breakdown b,
+html[data-theme="dark"] .recap-page .summary-insights b {
+  color: var(--ink);
+}
+html[data-theme="dark"] .activity-entry-income {
+  background: #183629;
+}
+html[data-theme="dark"] .activity-entry-transfer {
+  background: #1b3048;
+}
+html[data-theme="dark"] .activity-entry-income .activity-entry-copy > strong,
+html[data-theme="dark"] .activity-entry-income .activity-entry-end > b,
+html[data-theme="dark"] .recap-page .recap-stat-in b {
+  color: #82dda6;
+}
+html[data-theme="dark"] .activity-entry-transfer .activity-entry-copy > strong {
+  color: #93b9fa;
+}
+html[data-theme="dark"] .activity-entry-transfer .activity-entry-end > b {
+  color: #c2d3ee;
+}
+html[data-theme="dark"] .quick-grid button:nth-child(1) {
+  background: #3b2523;
+}
+html[data-theme="dark"] .quick-grid button:nth-child(2) {
+  background: #1b3829;
+}
+html[data-theme="dark"] .quick-grid button:nth-child(3) {
+  background: #1b3048;
+}
+html[data-theme="dark"] .quick-grid button:nth-child(4) {
+  background: #30283b;
+}
+html[data-theme="dark"] .quick-grid button {
+  color: var(--ink);
+  border-color: #aaa69e;
+  box-shadow: 2px 2px 0 #090b0c;
+}
+html[data-theme="dark"] .quick-grid span {
+  color: #bcb6aa;
+}
+html[data-theme="dark"] .comic-options-layer .comic-options::before,
+html[data-theme="dark"] .comic-calendar header button {
+  background: #2c3e54;
+  color: var(--ink);
+}
+html[data-theme="dark"]
+  :is(
+    .comic-options button[aria-selected="true"],
+    .comic-days button.selected,
+    .comic-months button.selected
+  ) {
+  background: #524a2d;
+  color: var(--ink);
+}
+html[data-theme="dark"] .book-opening-loader {
+  background: var(--paper);
+  color: var(--ink);
+}
+html[data-theme="dark"] .book-opening-copy span {
+  color: #bcb6aa;
+}
+html[data-theme="dark"] .book-opening-progress {
+  border-color: #505256;
+  border-top-color: var(--red);
+}
+html[data-theme="dark"] .theme-switch {
+  border-color: #aaa69e;
+  box-shadow: 2px 2px 0 #090b0c;
+}
+html[data-theme="dark"] .theme-switch i {
+  border-color: #090b0c;
+}
+html[data-theme="dark"] .theme-switch[aria-checked="true"] {
+  background: #455d9b;
+}
+html[data-theme="dark"] .mobile-nav,
+html[data-theme="dark"].capacitor-native .mobile-nav {
+  background: #0d0f10 !important;
+  border-top-color: #77736b;
+  color: #f4f1e9;
+}
+html[data-theme="dark"] .mobile-nav a {
+  color: #f4f1e9;
+}
+html[data-theme="dark"] .mobile-nav a.active {
+  color: var(--yellow);
+}
+html[data-theme="dark"] :is(.kicker, .archive-toggle small) {
+  background: #33383c;
+  color: var(--ink);
+}
+html[data-theme="dark"] .kicker.red {
+  background: var(--red);
+  color: #12110f;
+}
+html[data-theme="dark"]
+  :is(
+    .daily-safe-heading button,
+    .activity-books-link,
+    .paid-from,
+    .archive-toggle small,
+    .modal .torn-label
+  ) {
+  color: #12110f;
+}
+html[data-theme="dark"] .daily-safe-heading button,
+html[data-theme="dark"] .activity-books-link {
+  border-color: #aaa69e;
+  box-shadow: 2px 2px 0 #090b0c;
+}
+
+/* AMOLED surfaces and visible comic accents. */
+html[data-theme="dark"] {
+  --paper: #000;
+  --white: #101010;
+  background: #000;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root,
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .content {
+  background-color: #000;
+  background-image: none;
+}
+html[data-theme="dark"]
+  :is(
+    .panel,
+    .daily-balance,
+    .daily-month-stats,
+    .daily-safe,
+    .fund-clean-card.fund-strip,
+    .fund-detail-hero,
+    .money-lots,
+    .money-lot,
+    .funds-empty-state,
+    .archive-toggle,
+    .activity-ledger,
+    .profile-grid .category-settings summary,
+    .profile-grid .category-settings-body,
+    .recap-page .summary-banner,
+    .recap-page .summary-insights > span,
+    .recap-page .summary-columns > .panel,
+    .appearance-setting,
+    .modal.panel,
+    .modal .split-box,
+    .modal .form-advanced,
+    .modal .form-advanced > div,
+    .fund-clean-card .fund-strip-link,
+    .fund-clean-card.archived .fund-strip-link,
+    .fund-clean-card.has-open-fund-menu > .fund-manage,
+    .fund-clean-card.has-open-fund-menu .fund-menu,
+    .fund-clean-card.has-open-fund-menu .fund-menu button,
+    .comic-calendar,
+    .comic-options-layer .comic-options,
+    .comic-options button
+  ) {
+  background: #101010;
+}
+html[data-theme="dark"]
+  :is(.daily-safe, .recap-page .recap-stat-net, .fund-detail-goal) {
+  background: #181818;
+}
+html[data-theme="dark"]
+  :is(
+    .field input,
+    .field textarea,
+    .comic-select > button,
+    .modal .field input,
+    .modal .field textarea,
+    .modal .comic-select > button
+  ) {
+  background: #050505;
+}
+html[data-theme="dark"] :is(.ink-button, .daily-add-transaction) {
+  background: #141414;
+  border-color: #f3eee4;
+  box-shadow: 4px 4px 0 var(--red);
+}
+html[data-theme="dark"] .ink-button.paper {
+  box-shadow: 4px 4px 0 var(--yellow);
+}
+html[data-theme="dark"] .modal form > .ink-button {
+  box-shadow: 4px 4px 0 var(--modal-accent);
+}
+html[data-theme="dark"] :is(.ink-button, .daily-add-transaction):active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--red);
+}
+html[data-theme="dark"] .quick-grid button:nth-child(1) {
+  box-shadow: 3px 3px 0 var(--red);
+}
+html[data-theme="dark"] .quick-grid button:nth-child(2) {
+  box-shadow: 3px 3px 0 var(--green);
+}
+html[data-theme="dark"] .quick-grid button:nth-child(3) {
+  box-shadow: 3px 3px 0 var(--blue);
+}
+html[data-theme="dark"] .quick-grid button:nth-child(4) {
+  box-shadow: 3px 3px 0 var(--purple);
+}
+html[data-theme="dark"]
+  :is(
+    .daily-safe-heading button,
+    .activity-books-link,
+    .archive-toggle,
+    .theme-switch
+  ) {
+  box-shadow: 3px 3px 0 var(--yellow);
+}
+html[data-theme="dark"] .fund-clean-card.has-open-fund-menu .fund-menu button {
+  box-shadow: 2px 2px 0 var(--yellow);
+}
+html[data-theme="dark"] .mobile-nav,
+html[data-theme="dark"].capacitor-native .mobile-nav {
+  background: #000 !important;
+}

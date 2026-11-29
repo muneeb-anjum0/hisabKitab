@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 const links = [
   ['/', '⌂', 'Home'],
   ['/funds', '▰', 'Funds'],
-  ['/activity', '≡', 'Activity'],
+  ['/activity', '≡', 'Transactions'],
   ['/summary', '▥', 'Summary'],
   ['/profile', '●', 'Profile'],
 ];

@@ -36,7 +36,10 @@ export default defineConfig(({ mode }) => ({
   root: resolve(mode === 'android' ? 'app' : 'website'),
   envDir: resolve('.'),
   publicDir: resolve('app/public'),
-  plugins: [react(), mode === 'android' ? trimNativeBundle() : landingSite()],
+  plugins: [
+    react(),
+    mode === 'android' ? trimNativeBundle() : mode === 'test' ? null : landingSite(),
+  ],
   build: {
     outDir: resolve('dist'),
     emptyOutDir: true,

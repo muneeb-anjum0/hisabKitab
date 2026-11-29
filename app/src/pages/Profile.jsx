@@ -1,24 +1,32 @@
-import { useRef, useState } from 'react';
-import { useAuth } from '../contexts/auth';
-import { useData } from '../contexts/data';
-import { Button, Modal } from '../components/comic/Comic';
-import { exportAccountBackup, restoreAccountBackup } from '../services/dataService';
-import { parseAccountBackup } from '../lib/accountBackup';
-import { exportJsonFile } from '../lib/fileExport';
-import RecurringSettings from '../components/common/RecurringSettings';
+import { useRef, useState } from "react";
+import { useAuth } from "../contexts/auth";
+import { useData } from "../contexts/data";
+import { Button, Modal } from "../components/comic/Comic";
+import {
+  exportAccountBackup,
+  restoreAccountBackup,
+} from "../services/dataService";
+import { parseAccountBackup } from "../lib/accountBackup";
+import { exportJsonFile } from "../lib/fileExport";
+import RecurringSettings from "../components/common/RecurringSettings";
 
 export default function Profile() {
   const auth = useAuth();
   const data = useData();
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState("");
   const [deletingCategory, setDeletingCategory] = useState(null);
   const [backupBusy, setBackupBusy] = useState(false);
-  const [backupError, setBackupError] = useState('');
+  const [backupError, setBackupError] = useState("");
   const [restoreFile, setRestoreFile] = useState(null);
   const restoreInput = useRef(null);
+  const firstName =
+    auth.user?.displayName?.trim().split(/\s+/)[0] ||
+    auth.user?.email?.split("@")[0] ||
+    "Friend";
+  const emailName = auth.user?.email?.split("@")[0] || "";
   const downloadBackup = async () => {
     setBackupBusy(true);
-    setBackupError('');
+    setBackupError("");
     try {
       const backup = await exportAccountBackup(auth.user.uid);
       await exportJsonFile(
@@ -34,13 +42,16 @@ export default function Profile() {
   const restoreBackup = async () => {
     if (!restoreFile) return;
     setBackupBusy(true);
-    setBackupError('');
+    setBackupError("");
     try {
-      const backup = parseAccountBackup(await restoreFile.text(), auth.user.uid);
+      const backup = parseAccountBackup(
+        await restoreFile.text(),
+        auth.user.uid,
+      );
       await restoreAccountBackup(auth.user.uid, backup);
       await data.refresh({ forceServer: true });
       setRestoreFile(null);
-      data.setToast({ type: 'success', message: 'ACCOUNT RESTORED.' });
+      data.setToast({ type: "success", message: "ACCOUNT RESTORED." });
     } catch (error) {
       setBackupError(error.message);
     } finally {
@@ -55,14 +66,31 @@ export default function Profile() {
       </div>
       <section className="profile-grid">
         <div className="panel identity">
-          <div className="big-avatar">
-            {auth.user?.displayName?.[0] || auth.user?.email?.[0] || 'H'}
-          </div>
-          <h2>{auth.user?.displayName || 'Ledger keeper'}</h2>
-          <p>{auth.user?.email}</p>
+          <div className="big-avatar">{firstName[0]}</div>
+          <h2>{firstName}</h2>
+          <p>{emailName}</p>
           <Button variant="paper" onClick={auth.logout}>
             LOG OUT
           </Button>
+        </div>
+        <div className="panel appearance-setting">
+          <div>
+            <strong>DARK MODE</strong>
+            <p>A quieter look for your book. Your colors stay easy to spot.</p>
+          </div>
+          <button
+            type="button"
+            className="theme-switch"
+            role="switch"
+            aria-label="Dark mode"
+            aria-checked={Boolean(data.darkMode)}
+            onClick={() =>
+              void data.updateDarkMode(!data.darkMode).catch(() => {})
+            }
+          >
+            <span>{data.darkMode ? "ON" : "OFF"}</span>
+            <i aria-hidden="true" />
+          </button>
         </div>
         <div className="panel settings">
           <details className="category-settings">
@@ -72,7 +100,8 @@ export default function Profile() {
             </summary>
             <div className="category-settings-body">
               <p>
-                Start with four. Delete any of them, or add as many useful categories as you need.
+                Start with four. Delete any of them, or add as many useful
+                categories as you need.
               </p>
               <div className="category-cloud">
                 {data.categories.map((item) => (
@@ -93,7 +122,7 @@ export default function Profile() {
                   event.preventDefault();
                   if (!category.trim()) return;
                   await data.addCategory(category.trim());
-                  setCategory('');
+                  setCategory("");
                 }}
               >
                 <label className="field">
@@ -110,46 +139,69 @@ export default function Profile() {
             </div>
           </details>
         </div>
-        <div className="panel settings account-backup">
-          <h2>BACKUP &amp; RESTORE</h2>
-          <p>
-            Save your Funds, income, spending, and recurring entries. Shared contributions are
-            reconstructed under your account during restore.
-          </p>
-          <Button type="button" onClick={downloadBackup} disabled={backupBusy || !navigator.onLine}>
-            EXPORT ACCOUNT BACKUP
-          </Button>
-          <p>
-            Restore accepts a backup from this same account only. Start with an empty account; if a
-            restore is interrupted, choose the same file to resume.
-          </p>
-          <input
-            ref={restoreInput}
-            type="file"
-            accept=".json,application/json"
-            aria-label="Choose HisabKitab backup"
-            onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
-          />
-          <Button
-            type="button"
-            variant="paper"
-            disabled={!restoreFile || backupBusy || !navigator.onLine}
-            onClick={restoreBackup}
-          >
-            RESTORE BACKUP
-          </Button>
-          {backupError && (
-            <p className="form-error" role="alert">
-              {backupError}
-            </p>
-          )}
+        <div className="panel settings">
+          <details className="category-settings profile-accordion">
+            <summary role="button">
+              <span>BACKUP &amp; RESTORE</span>
+              <b>OPEN</b>
+            </summary>
+            <div className="category-settings-body account-backup">
+              <p>
+                Save a copy of your Funds, income, spending, and recurring
+                entries.
+              </p>
+              <Button
+                type="button"
+                onClick={downloadBackup}
+                disabled={backupBusy || !navigator.onLine}
+              >
+                EXPORT ACCOUNT BACKUP
+              </Button>
+              <p>
+                Restore a backup from this account into an empty account. If
+                interrupted, use the same file to resume.
+              </p>
+              <input
+                ref={restoreInput}
+                type="file"
+                accept=".json,application/json"
+                aria-label="Choose HisabKitab backup"
+                onChange={(event) =>
+                  setRestoreFile(event.target.files?.[0] || null)
+                }
+              />
+              <Button
+                type="button"
+                variant="paper"
+                disabled={!restoreFile || backupBusy || !navigator.onLine}
+                onClick={restoreBackup}
+              >
+                RESTORE BACKUP
+              </Button>
+              {backupError && (
+                <p className="form-error" role="alert">
+                  {backupError}
+                </p>
+              )}
+            </div>
+          </details>
         </div>
-        <RecurringSettings />
+        <div className="panel settings">
+          <details className="category-settings profile-accordion">
+            <summary role="button">
+              <span>RECURRING MONEY</span>
+              <b>OPEN</b>
+            </summary>
+            <div className="category-settings-body">
+              <RecurringSettings />
+            </div>
+          </details>
+        </div>
         <div className="panel pwa-note web-install-note">
           <b>PUT IT IN YOUR POCKET</b>
           <p>
-            Install HisabKitab from your browser menu for a full-screen application and cached
-            shell.
+            Install HisabKitab from your browser menu for a full-screen
+            application and cached shell.
           </p>
         </div>
       </section>
@@ -157,7 +209,9 @@ export default function Profile() {
         <DeleteCategory
           category={deletingCategory}
           usageCount={
-            data.transactions.filter((item) => item.categoryId === deletingCategory.id).length
+            data.transactions.filter(
+              (item) => item.categoryId === deletingCategory.id,
+            ).length
           }
           onClose={() => setDeletingCategory(null)}
           onDelete={async () => {
@@ -172,7 +226,7 @@ export default function Profile() {
 
 function DeleteCategory({ category, usageCount, onClose, onDelete }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   return (
     <Modal title={`DELETE “${category.name}”?`} onClose={onClose}>
       <div className="delete-preview">
@@ -180,12 +234,13 @@ function DeleteCategory({ category, usageCount, onClose, onDelete }) {
           {category.symbol} {category.name}
         </strong>
         <span>
-          {usageCount} existing expense{usageCount === 1 ? '' : 's'} use this category
+          {usageCount} existing expense{usageCount === 1 ? "" : "s"} use this
+          category
         </span>
       </div>
       <p>
-        The category will disappear from future choices. Existing ledger entries stay safe and
-        unchanged.
+        The category will disappear from future choices. Existing ledger entries
+        stay safe and unchanged.
       </p>
       {error && <p className="form-error">{error}</p>}
       <div className="confirm-actions">
@@ -205,7 +260,7 @@ function DeleteCategory({ category, usageCount, onClose, onDelete }) {
             }
           }}
         >
-          {busy ? 'DELETING…' : 'DELETE CATEGORY'}
+          {busy ? "DELETING…" : "DELETE CATEGORY"}
         </Button>
       </div>
     </Modal>

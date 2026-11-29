@@ -1,20 +1,29 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../contexts/auth';
-import { useData } from '../contexts/data';
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../contexts/auth";
+import { useData } from "../contexts/data";
 import {
   fundExportRows,
   fundTotals,
   moneyLotSummary,
   moneyLotUsageLabel,
-} from '../lib/calculations';
-import { friendlyDate } from '../lib/dates';
-import { money } from '../lib/currency';
-import { Button, ComicSelect, Modal, Field, Progress, Empty } from '../components/comic/Comic';
-import TransactionRow from '../components/common/TransactionRow';
-import FundManagement from '../components/common/FundManagement';
-import QuickAdd from '../components/forms/QuickAdd';
-import { exportXlsxFile } from '../lib/fileExport';
+} from "../lib/calculations";
+import { friendlyDate } from "../lib/dates";
+import { money } from "../lib/currency";
+import {
+  Button,
+  ComicSelect,
+  Modal,
+  Field,
+  Progress,
+  Empty,
+} from "../components/comic/Comic";
+import CompactTransactionRow, {
+  TransactionDetails,
+} from "../components/common/CompactTransactionRow";
+import FundManagement from "../components/common/FundManagement";
+import QuickAdd from "../components/forms/QuickAdd";
+import { exportXlsxFile } from "../lib/fileExport";
 
 export default function FundDetail() {
   const { id } = useParams();
@@ -25,31 +34,45 @@ export default function FundDetail() {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [selectedEntry, setSelectedEntry] = useState(null);
   const fund = data.funds.find((item) => item.id === id);
   if (!fund)
-    return <Empty title="FUND NOT FOUND.">This Fund may have been archived or removed.</Empty>;
+    return (
+      <Empty title="FUND NOT FOUND.">
+        This Fund may have been archived or removed.
+      </Empty>
+    );
   const totals = fundTotals(id, data.allocations, data.transactions);
-  const lotSummary = moneyLotSummary(id, data.allocations, data.remittances, data.transactions);
+  const lotSummary = moneyLotSummary(
+    id,
+    data.allocations,
+    data.remittances,
+    data.transactions,
+  );
   const transactions = data.transactions
     .filter((item) => item.fundId === id)
     .sort((a, b) => {
-      const byDate = String(b.date || '').localeCompare(String(a.date || ''));
+      const byDate = String(b.date || "").localeCompare(String(a.date || ""));
       if (byDate) return byDate;
       const created = (value) =>
-        typeof value?.toMillis === 'function' ? value.toMillis() : Date.parse(value || 0) || 0;
+        typeof value?.toMillis === "function"
+          ? value.toMillis()
+          : Date.parse(value || 0) || 0;
       return (
-        created(b.createdAt) - created(a.createdAt) || String(b.id).localeCompare(String(a.id))
+        created(b.createdAt) - created(a.createdAt) ||
+        String(b.id).localeCompare(String(a.id))
       );
     });
   const members = data.memberships.filter((item) => item.fundId === id);
   const currentMembership = members.find((item) => item.userId === user.uid);
-  const owner = currentMembership?.role === 'owner';
-  const canEdit = ['owner', 'editor'].includes(currentMembership?.role);
+  const owner = currentMembership?.role === "owner";
+  const canEdit = ["owner", "editor"].includes(currentMembership?.role);
   const editableFundIds = new Set(
     data.memberships
       .filter(
         (membership) =>
-          membership.userId === user.uid && ['owner', 'editor'].includes(membership.role),
+          membership.userId === user.uid &&
+          ["owner", "editor"].includes(membership.role),
       )
       .map((membership) => membership.fundId),
   );
@@ -57,8 +80,8 @@ export default function FundDetail() {
     const safeName =
       fund.name
         .trim()
-        .replace(/[^a-z0-9]+/gi, '-')
-        .replace(/^-|-$/g, '') || 'Fund';
+        .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "") || "Fund";
     const rows = fundExportRows(
       fund,
       data.allocations,
@@ -74,26 +97,35 @@ export default function FundDetail() {
         fund.name,
       );
       data.setToast({
-        type: 'success',
-        message: result === 'shared' ? 'FUND BOOK READY. SEND THE RECEIPTS!' : 'FUND EXPORTED!',
+        type: "success",
+        message:
+          result === "shared"
+            ? "FUND BOOK READY. SEND THE RECEIPTS!"
+            : "FUND EXPORTED!",
       });
     } catch (error) {
-      if (error?.name !== 'AbortError')
-        data.setToast({ type: 'error', message: "FUND BOOK WOULDN'T LEAVE THE BUILDING." });
+      if (error?.name !== "AbortError")
+        data.setToast({
+          type: "error",
+          message: "FUND BOOK WOULDN'T LEAVE THE BUILDING.",
+        });
     }
   };
   return (
     <>
-      <button className="back-link" onClick={() => navigate('/funds')}>
+      <button className="back-link" onClick={() => navigate("/funds")}>
         ← ALL FUNDS
       </button>
       <section className={`fund-detail-hero ${fund.accent}`}>
         <div>
-          <span>{fund.type === 'shared' ? 'SHARED FUND' : 'PERSONAL FUND'}</span>
+          <span>
+            {fund.type === "shared" ? "SHARED FUND" : "PERSONAL FUND"}
+          </span>
           <h1>{fund.name}</h1>
           <p>
-            {members.length} member{members.length !== 1 ? 's' : ''} · {lotSummary.lots.length}{' '}
-            money lot{lotSummary.lots.length !== 1 ? 's' : ''}
+            {members.length} member{members.length !== 1 ? "s" : ""} ·{" "}
+            {lotSummary.lots.length} money lot
+            {lotSummary.lots.length !== 1 ? "s" : ""}
           </p>
         </div>
         <div>
@@ -101,7 +133,8 @@ export default function FundDetail() {
           <strong>{money(totals.remaining)}</strong>
           <div className="fund-hero-stats">
             <span>
-              RECEIVED <b>{money(totals.allocated + Math.max(0, totals.adjustments))}</b>
+              RECEIVED{" "}
+              <b>{money(totals.allocated + Math.max(0, totals.adjustments))}</b>
             </span>
             <span>
               SPENT <b>{money(totals.spent)}</b>
@@ -114,17 +147,52 @@ export default function FundDetail() {
           />
         </div>
       </section>
-      <div className={`detail-actions ${actionsOpen ? 'open' : ''}`}>
+      {Number(fund.goalAmount) > 0 && (
+        <section
+          className="fund-detail-goal"
+          aria-label="Savings goal progress"
+        >
+          <div>
+            <span>SAVINGS GOAL</span>
+            <strong>
+              {money(Math.max(0, totals.remaining))}{" "}
+              <small>of {money(fund.goalAmount)}</small>
+            </strong>
+          </div>
+          <b>
+            {Math.min(
+              100,
+              Math.round(
+                (Math.max(0, totals.remaining) / fund.goalAmount) * 100,
+              ),
+            )}
+            %
+          </b>
+          <i aria-hidden="true">
+            <span
+              style={{
+                width: `${Math.min(100, (Math.max(0, totals.remaining) / fund.goalAmount) * 100)}%`,
+              }}
+            />
+          </i>
+        </section>
+      )}
+      <div className={`detail-actions ${actionsOpen ? "open" : ""}`}>
         <button
           className="detail-actions-toggle"
           aria-expanded={actionsOpen}
           onClick={() => setActionsOpen((current) => !current)}
         >
           <span>FUND ACTIONS</span>
-          <b>{actionsOpen ? 'CLOSE ×' : 'OPEN +'}</b>
+          <b>{actionsOpen ? "CLOSE ×" : "OPEN +"}</b>
         </button>
         <div className="detail-actions-menu">
-          <FundManagement fund={fund} owner={owner} detail onChoose={() => setActionsOpen(false)} />
+          <FundManagement
+            fund={fund}
+            owner={owner}
+            detail
+            onChoose={() => setActionsOpen(false)}
+          />
           <Button
             variant="paper"
             onClick={() => {
@@ -134,7 +202,7 @@ export default function FundDetail() {
           >
             ↓ EXPORT
           </Button>
-          {fund.type === 'shared' && (
+          {fund.type === "shared" && (
             <Button
               variant="paper"
               onClick={() => {
@@ -158,22 +226,29 @@ export default function FundDetail() {
           [...lotSummary.lots].reverse().map((lot) => (
             <article className="money-lot" key={lot.id}>
               <header>
-                <span>MONEY LOT</span>
-                <b>#{String(lot.number).padStart(2, '0')}</b>
-              </header>
-              <small>
-                {lot.kind === 'transfer' ? 'TRANSFER LOT' : `FROM ${lot.source.toUpperCase()}`}
-              </small>
-              <strong>{money(lot.originalAmount)}</strong>
-              <div>
                 <span>
-                  RECEIVED <b>{friendlyDate(lot.receivedAt)}</b>
+                  {lot.kind === "transfer" ? "TRANSFER LOT" : "MONEY LOT"}
                 </span>
+                <b>#{String(lot.number).padStart(2, "0")}</b>
+              </header>
+              <div className="money-lot-primary">
+                <div>
+                  <small>RECEIVED</small>
+                  <strong>{money(lot.originalAmount)}</strong>
+                </div>
+                <span>{friendlyDate(lot.receivedAt)}</span>
+              </div>
+              <p className="money-lot-source">
+                {lot.kind === "transfer"
+                  ? "FROM TRANSFER"
+                  : `FROM ${lot.source}`}
+              </p>
+              <div className="money-lot-breakdown">
                 <span>
                   SPENT <b>{money(lot.spent)}</b>
                 </span>
                 <span>
-                  LEFT <b>{money(lot.remaining)}</b>
+                  AVAILABLE <b>{money(lot.remaining)}</b>
                 </span>
               </div>
               <Progress
@@ -195,39 +270,45 @@ export default function FundDetail() {
           <h2>RECENT EXPENSES</h2>
         </div>
       </div>
-      <section className="panel ledger-panel">
+      <section className="panel ledger-panel activity-ledger fund-detail-ledger">
         {transactions.length ? (
           transactions.map((item) => {
             const paidFromLabel = moneyLotUsageLabel(item, lotSummary.lots);
 
             return (
-              <div key={item.id} className="trace-row">
-                <TransactionRow
-                  item={item}
-                  funds={data.funds}
-                  categories={data.categories}
-                  memberships={data.memberships}
-                  paidFromLabel={paidFromLabel}
-                  onEdit={canEdit && item.type === 'expense' ? setEditing : null}
-                  onDelete={
-                    (item.type === 'expense' && canEdit) ||
-                    (item.type === 'transfer' &&
-                      editableFundIds.has(item.fundId) &&
-                      editableFundIds.has(item.counterpartyFundId))
-                      ? setDeleting
-                      : null
-                  }
-                />
-                {item.type !== 'transfer' && paidFromLabel && (
-                  <small className="paid-from">{paidFromLabel}</small>
-                )}
-              </div>
+              <CompactTransactionRow
+                key={item.id}
+                item={item}
+                funds={data.funds}
+                onOpen={() => setSelectedEntry({ item, paidFromLabel })}
+                onEdit={
+                  canEdit && item.type === "expense"
+                    ? () => setEditing(item)
+                    : null
+                }
+                onDelete={
+                  (item.type === "expense" && canEdit) ||
+                  (item.type === "transfer" &&
+                    editableFundIds.has(item.fundId) &&
+                    editableFundIds.has(item.counterpartyFundId))
+                    ? () => setDeleting(item)
+                    : null
+                }
+              />
             );
           })
         ) : (
           <Empty>There are no transactions in this Fund yet.</Empty>
         )}
       </section>
+      {selectedEntry && (
+        <TransactionDetails
+          {...selectedEntry}
+          funds={data.funds}
+          categories={data.categories}
+          onClose={() => setSelectedEntry(null)}
+        />
+      )}
       {showMembers && (
         <Members
           fund={fund}
@@ -243,7 +324,8 @@ export default function FundDetail() {
           item={deleting}
           onClose={() => setDeleting(null)}
           onDelete={async () => {
-            if (deleting.type === 'transfer') await data.removeTransfer(deleting);
+            if (deleting.type === "transfer")
+              await data.removeTransfer(deleting);
             else await data.removeTransaction(deleting.id);
             setDeleting(null);
           }}
@@ -255,10 +337,14 @@ export default function FundDetail() {
 
 function DeleteExpense({ item, onClose, onDelete }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   return (
     <Modal
-      title={item.type === 'transfer' ? 'REVERSE THIS TRANSFER?' : 'DELETE THIS EXPENSE?'}
+      title={
+        item.type === "transfer"
+          ? "REVERSE THIS TRANSFER?"
+          : "DELETE THIS EXPENSE?"
+      }
       onClose={onClose}
     >
       <div className="delete-preview">
@@ -266,9 +352,9 @@ function DeleteExpense({ item, onClose, onDelete }) {
         <span>{item.description}</span>
       </div>
       <p>
-        {item.type === 'transfer'
-          ? 'Both Transfer In and Transfer Out will be removed. Balances and Money Lots will return to their pre-transfer state.'
-          : 'The Fund balance and Money Lot history will be recalculated immediately.'}
+        {item.type === "transfer"
+          ? "Both Transfer In and Transfer Out will be removed. Balances and Money Lots will return to their pre-transfer state."
+          : "The Fund balance and Money Lot history will be recalculated immediately."}
       </p>
       {error && (
         <p className="form-error" role="alert">
@@ -293,12 +379,12 @@ function DeleteExpense({ item, onClose, onDelete }) {
           disabled={busy}
         >
           {busy
-            ? item.type === 'transfer'
-              ? 'REVERSING…'
-              : 'DELETING…'
-            : item.type === 'transfer'
-              ? 'REVERSE TRANSFER'
-              : 'DELETE EXPENSE'}
+            ? item.type === "transfer"
+              ? "REVERSING…"
+              : "DELETING…"
+            : item.type === "transfer"
+              ? "REVERSE TRANSFER"
+              : "DELETE EXPENSE"}
         </Button>
       </div>
     </Modal>
@@ -306,18 +392,18 @@ function DeleteExpense({ item, onClose, onDelete }) {
 }
 
 function Members({ fund, members, data, isOwner, onClose }) {
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState('editor');
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("editor");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const add = async (event) => {
     event.preventDefault();
     if (!email || busy) return;
     setBusy(true);
-    setError('');
+    setError("");
     try {
       await data.addMember(fund.id, email, role);
-      setEmail('');
+      setEmail("");
     } catch (addError) {
       setError(addError.message);
     } finally {
@@ -331,22 +417,24 @@ function Members({ fund, members, data, isOwner, onClose }) {
         {members.map((member) => (
           <div key={member.id}>
             <span className="avatar">
-              {(member.displayName || member.email || 'Y')[0].toUpperCase()}
+              {(member.displayName || member.email || "Y")[0].toUpperCase()}
             </span>
             <p>
-              <b>{member.displayName || member.email || 'You'}</b>
-              <small>{member.email || 'Fund owner'}</small>
+              <b>{member.displayName || member.email || "You"}</b>
+              <small>{member.email || "Fund owner"}</small>
             </p>
-            {isOwner && member.role !== 'owner' ? (
+            {isOwner && member.role !== "owner" ? (
               <>
                 <ComicSelect
                   compact
                   label={`ROLE FOR ${member.displayName || member.email}`}
                   value={member.role}
-                  onChange={(nextRole) => quietly(data.updateMember(member.id, nextRole))}
+                  onChange={(nextRole) =>
+                    quietly(data.updateMember(member.id, nextRole))
+                  }
                   options={[
-                    ['editor', 'Editor'],
-                    ['viewer', 'Viewer'],
+                    ["editor", "Editor"],
+                    ["viewer", "Viewer"],
                   ]}
                 />
                 <button
@@ -379,12 +467,14 @@ function Members({ fund, members, data, isOwner, onClose }) {
             value={role}
             onChange={setRole}
             options={[
-              ['editor', 'Editor — can spend'],
-              ['viewer', 'Viewer — read only'],
+              ["editor", "Editor — can spend"],
+              ["viewer", "Viewer — read only"],
             ]}
           />
           {error && <p className="form-error">{error}</p>}
-          <Button disabled={busy || !email}>{busy ? 'ADDING…' : 'ADD TO FUND'}</Button>
+          <Button disabled={busy || !email}>
+            {busy ? "ADDING…" : "ADD TO FUND"}
+          </Button>
         </form>
       )}
     </Modal>
