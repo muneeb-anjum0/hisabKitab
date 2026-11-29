@@ -11,6 +11,7 @@
     <link rel="icon" type="image/png" href="/icon-192.png?v=2" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/brand-emblem.png" as="image" />
     <style>
       html,
       body,
@@ -19,11 +20,89 @@
         margin: 0;
         background: #fff;
       }
+      .book-opening-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 250;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right))
+          calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+        background: #fff;
+        color: #12110f;
+        text-align: center;
+      }
+      .book-opening-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(100%, 420px);
+      }
+      .book-opening-content img {
+        display: block;
+        width: 88px;
+        height: 88px;
+        object-fit: contain;
+      }
+      .book-opening-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin-top: 28px;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      .book-opening-copy strong {
+        font-size: clamp(27px, 6.5vw, 38px);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.04em;
+      }
+      .book-opening-copy span {
+        color: #66615b;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.35;
+      }
+      .book-opening-progress {
+        width: 28px;
+        height: 28px;
+        margin-top: 34px;
+        border: 3px solid #e7e3dc;
+        border-top-color: #e54c35;
+        border-radius: 50%;
+        animation: book-opening-spin 900ms linear infinite;
+      }
+      @keyframes book-opening-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .book-opening-progress {
+          animation: none;
+        }
+      }
     </style>
     <title>HisabKitab</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="book-opening-loader" role="status" aria-live="polite">
+        <div class="book-opening-content">
+          <img src="/brand-emblem.png" width="88" height="88" alt="" aria-hidden="true" />
+          <div class="book-opening-copy">
+            <strong>Opening your book</strong>
+            <span>Getting your ledger ready</span>
+          </div>
+          <div class="book-opening-progress" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

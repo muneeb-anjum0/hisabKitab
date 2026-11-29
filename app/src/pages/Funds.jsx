@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useData } from '../contexts/data';
-import { fundTotals, sortFunds } from '../lib/calculations';
-import { money } from '../lib/currency';
-import { Modal, Field, Button, ComicSelect, Empty } from '../components/comic/Comic';
-import { useAuth } from '../contexts/auth';
-import FundManagement from '../components/common/FundManagement';
-import FundIconBadge from '../components/common/FundIconBadge';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useData } from "../contexts/data";
+import { fundTotals, sortFunds } from "../lib/calculations";
+import { money } from "../lib/currency";
+import { Modal, Field, Button, ComicSelect } from "../components/comic/Comic";
+import { useAuth } from "../contexts/auth";
+import FundManagement from "../components/common/FundManagement";
+import FundIconBadge from "../components/common/FundIconBadge";
 
 export default function Funds() {
   const data = useData();
@@ -17,41 +17,52 @@ export default function Funds() {
   const archivedFunds = sortFunds(data.funds.filter((fund) => fund.archived));
   const renderFund = (fund, index) => {
     const totals = fundTotals(fund.id, data.allocations, data.transactions);
+    const goalPercent =
+      Number(fund.goalAmount) > 0
+        ? Math.min(
+            100,
+            Math.round((Math.max(0, totals.remaining) / fund.goalAmount) * 100),
+          )
+        : 0;
     const owner = data.memberships.some(
-      (item) => item.fundId === fund.id && item.userId === user.uid && item.role === 'owner',
+      (item) =>
+        item.fundId === fund.id &&
+        item.userId === user.uid &&
+        item.role === "owner",
     );
     return (
       <article
-        className={`fund-strip ${fund.accent} ${fund.archived ? 'archived' : ''}`}
+        className={`fund-strip fund-clean-card ${fund.accent} ${fund.archived ? "archived" : ""}`}
         key={fund.id}
       >
         <Link className="fund-strip-link" to={`/funds/${fund.id}`}>
-          <b className="fund-index">{String(index + 1).padStart(2, '0')}</b>
-          <div className="fund-strip-title">
+          <div className="fund-clean-title">
             <FundIconBadge name={fund.name} />
             <div>
               {fund.archived && <small>ARCHIVED</small>}
               <h2>{fund.name}</h2>
+              <span>
+                {fund.type === "shared" ? "SHARED FUND" : "YOUR FUND"} · #
+                {String(index + 1).padStart(2, "0")}
+              </span>
             </div>
           </div>
-          <div className="fund-strip-numbers">
-            <span>
-              ALLOCATED <b>{money(totals.allocated)}</b>
-            </span>
-            <span>
-              SPENT <b>{money(totals.spent)}</b>
-            </span>
-            {Number(fund.monthlyBudget) > 0 && (
-              <span>
-                MONTHLY LIMIT <b>{money(fund.monthlyBudget)}</b>
-              </span>
-            )}
-          </div>
-          <strong>
-            {money(totals.remaining)}
+          <div className="fund-clean-balance">
             <small>AVAILABLE</small>
-          </strong>
-          <i>→</i>
+            <strong>{money(totals.remaining)}</strong>
+          </div>
+          {Number(fund.goalAmount) > 0 && (
+            <div className="fund-clean-goal">
+              <span>
+                GOAL · {money(Math.max(0, totals.remaining))} /{" "}
+                {money(fund.goalAmount)}
+              </span>
+              <b>{goalPercent}%</b>
+              <i aria-hidden="true">
+                <span style={{ width: `${goalPercent}%` }} />
+              </i>
+            </div>
+          )}
         </Link>
         <FundManagement fund={fund} owner={owner} />
       </article>
@@ -61,19 +72,20 @@ export default function Funds() {
     <>
       <div className="page-title funds-title">
         <span className="kicker">EVERY RUPEE HAS A JOB</span>
-        <h1>THE FUNDS</h1>
-        <p>Separate pockets. One honest ledger.</p>
+        <h1>FUNDS</h1>
+        <p>Every place your money has a job.</p>
         <Button onClick={() => setCreating(true)}>+ NEW FUND</Button>
       </div>
       <section className="fund-list">
         {activeFunds.map(renderFund)}
         {!activeFunds.length && (
-          <Empty
-            title="NO ACTIVE FUNDS."
-            action={<Button onClick={() => setCreating(true)}>CREATE A FUND</Button>}
-          >
-            Create a Fund or restore one from the archive.
-          </Empty>
+          <div className="funds-empty-state">
+            <strong>NO ACTIVE FUNDS</strong>
+            <p>
+              Create a new fund above
+              {archivedFunds.length ? ", or open the archive below" : ""}.
+            </p>
+          </div>
         )}
       </section>
       {archivedFunds.length > 0 && (
@@ -83,9 +95,19 @@ export default function Funds() {
             aria-expanded={showArchived}
             onClick={() => setShowArchived(!showArchived)}
           >
-            {showArchived ? '− HIDE ARCHIVED' : `+ SHOW ARCHIVED (${archivedFunds.length})`}
+            <span>ARCHIVED FUNDS</span>
+            <small>{archivedFunds.length}</small>
+            <b>{showArchived ? "HIDE −" : "SHOW +"}</b>
           </button>
-          {showArchived && <div className="fund-list">{archivedFunds.map(renderFund)}</div>}
+          {showArchived && (
+            <div className="archived-funds-body">
+              <p>
+                These funds are out of the way. Open one to see its history or
+                restore it.
+              </p>
+              <div className="fund-list">{archivedFunds.map(renderFund)}</div>
+            </div>
+          )}
         </section>
       )}
       {creating && (
@@ -103,18 +125,19 @@ export default function Funds() {
 
 function NewFund({ onClose, onSave }) {
   const [values, setValues] = useState({
-    name: '',
-    type: 'personal',
-    accent: 'blue',
+    name: "",
+    type: "personal",
+    accent: "blue",
     monthlyBudget: 0,
+    goalAmount: 0,
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const submit = async (event) => {
     event.preventDefault();
     if (!values.name.trim() || busy) return;
     setBusy(true);
-    setError('');
+    setError("");
     try {
       await onSave({ ...values, name: values.name.trim() });
     } catch (saveError) {
@@ -123,53 +146,81 @@ function NewFund({ onClose, onSave }) {
     }
   };
   return (
-    <Modal title="CREATE FUND" onClose={onClose}>
+    <Modal title="CREATE FUND" onClose={onClose} tone="fund">
       <form onSubmit={submit}>
         <Field label="FUND NAME">
           <input
-            data-autofocus
             required
             maxLength="35"
             value={values.name}
-            onChange={(event) => setValues({ ...values, name: event.target.value })}
+            onChange={(event) =>
+              setValues({ ...values, name: event.target.value })
+            }
             placeholder="Personal, House…"
           />
         </Field>
-        <Field label="MONTHLY SPENDING LIMIT (RS., OPTIONAL)">
-          <input
-            type="number"
-            min="0"
-            step="1"
-            inputMode="numeric"
-            value={values.monthlyBudget}
-            onChange={(event) =>
-              setValues({ ...values, monthlyBudget: Number(event.target.value) || 0 })
-            }
-          />
-        </Field>
-        <ComicSelect
-          label="TYPE"
-          value={values.type}
-          onChange={(type) => setValues({ ...values, type })}
-          options={[
-            ['personal', 'Personal'],
-            ['shared', 'Shared'],
-          ]}
-        />
-        <fieldset className="swatches">
-          <legend>ACCENT</legend>
-          {['blue', 'red', 'green', 'purple', 'yellow'].map((accent) => (
-            <button
-              type="button"
-              aria-label={accent}
-              className={`${accent} ${values.accent === accent ? 'active' : ''}`}
-              onClick={() => setValues({ ...values, accent })}
-              key={accent}
+        <details className="form-advanced">
+          <summary>
+            MORE OPTIONS <small>Limits, goals &amp; color</small>
+          </summary>
+          <div>
+            <Field label="MONTHLY SPENDING LIMIT (RS., OPTIONAL)">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={values.monthlyBudget}
+                onChange={(event) =>
+                  setValues({
+                    ...values,
+                    monthlyBudget: Number(event.target.value) || 0,
+                  })
+                }
+              />
+            </Field>
+            <Field label="SAVINGS GOAL (RS., OPTIONAL)">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                inputMode="numeric"
+                value={values.goalAmount}
+                onChange={(event) =>
+                  setValues({
+                    ...values,
+                    goalAmount: Number(event.target.value) || 0,
+                  })
+                }
+              />
+            </Field>
+            <ComicSelect
+              label="TYPE"
+              value={values.type}
+              onChange={(type) => setValues({ ...values, type })}
+              options={[
+                ["personal", "Personal"],
+                ["shared", "Shared"],
+              ]}
             />
-          ))}
-        </fieldset>
+            <fieldset className="swatches">
+              <legend>ACCENT</legend>
+              {["blue", "red", "green", "purple", "yellow"].map((accent) => (
+                <button
+                  type="button"
+                  aria-label={accent}
+                  className={`${accent} ${values.accent === accent ? "active" : ""}`}
+                  onClick={() => setValues({ ...values, accent })}
+                  key={accent}
+                />
+              ))}
+            </fieldset>
+          </div>
+        </details>
         {error && <p className="form-error">{error}</p>}
-        <Button disabled={busy || !values.name.trim()}>{busy ? 'CREATING…' : 'CREATE FUND'}</Button>
+        <Button disabled={busy || !values.name.trim()}>
+          {busy ? "CREATING…" : "CREATE FUND"}
+        </Button>
       </form>
     </Modal>
   );

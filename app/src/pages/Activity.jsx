@@ -1,12 +1,20 @@
 import { useDeferredValue, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useData } from '../contexts/data';
 import { useAuth } from '../contexts/auth';
-import TransactionRow from '../components/common/TransactionRow';
 import QuickAdd from '../components/forms/QuickAdd';
-import { Button, ComicDatePicker, ComicSelect, Empty, Modal } from '../components/comic/Comic';
-import { friendlyDate } from '../lib/dates';
+import CompactTransactionRow, {
+  TransactionDetails,
+} from '../components/common/CompactTransactionRow';
+import { Button, ComicSelect, Empty, Modal } from '../components/comic/Comic';
+import { monthKey } from '../lib/dates';
 import { money } from '../lib/currency';
-import { moneyLotSummary, moneyLotUsageLabel, transferFundIds } from '../lib/calculations';
+import {
+  ledgerMonths,
+  moneyLotSummary,
+  moneyLotUsageLabel,
+  transferFundIds,
+} from '../lib/calculations';
 import { activityItems } from '../lib/ledgerItems';
 
 export default function Activity() {
@@ -28,15 +36,35 @@ export default function Activity() {
     fund: 'all',
     category: 'all',
     type: 'all',
-    month: '',
   });
+  const [chosenMonth, setChosenMonth] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [editingIncome, setEditingIncome] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [deletingIncome, setDeletingIncome] = useState(null);
+  const [selectedEntry, setSelectedEntry] = useState(null);
   const deferredSearch = useDeferredValue(filters.search);
-  const { fund: fundFilter, category: categoryFilter, type: typeFilter, month } = filters;
+  const { fund: fundFilter, category: categoryFilter, type: typeFilter } = filters;
+  const recordedMonths = useMemo(
+    () => ledgerMonths(data.transactions, data.remittances),
+    [data.transactions, data.remittances],
+  );
+  const selectedMonth = chosenMonth || recordedMonths[0] || monthKey();
+  const monthOptions = useMemo(
+    () =>
+      [...new Set([...recordedMonths, monthKey(), selectedMonth])]
+        .sort()
+        .reverse()
+        .map((value) => [
+          value,
+          new Date(`${value}-15T12:00:00`).toLocaleDateString('en-PK', {
+            month: 'long',
+            year: 'numeric',
+          }),
+        ]),
+    [recordedMonths, selectedMonth],
+  );
   const lotsByFund = useMemo(
     () =>
       new Map(
@@ -58,7 +86,7 @@ export default function Activity() {
             Object.values(transferFundIds(item)).includes(fundFilter))) &&
         (categoryFilter === 'all' || item.categoryId === categoryFilter) &&
         (typeFilter === 'all' || item.type === typeFilter) &&
-        (!month || item.activityDate?.startsWith(month)) &&
+        item.activityDate?.startsWith(selectedMonth) &&
         text.includes(search)
       );
     });
@@ -68,7 +96,7 @@ export default function Activity() {
     data.remittances,
     deferredSearch,
     fundFilter,
-    month,
+    selectedMonth,
     typeFilter,
   ]);
   const set = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
@@ -80,7 +108,21 @@ export default function Activity() {
     <>
       <div className="page-title compact">
         <span className="kicker red">EVERY MOVE. NO MYSTERY.</span>
-        <h1>ACTIVITY</h1>
+        <h1>TRANSACTIONS</h1>
+        <Link className="activity-books-link" to="/summary">
+          MONTHLY BOOKS →
+        </Link>
+      </div>
+      <div className="activity-toolbar">
+        <ComicSelect
+          label="SHOW TRANSACTIONS FOR"
+          value={selectedMonth}
+          onChange={setChosenMonth}
+          options={monthOptions}
+        />
+        <span className="activity-result-count">
+          {items.length} {items.length === 1 ? 'ENTRY' : 'ENTRIES'}
+        </span>
       </div>
       <section className={`activity-filters ${filtersOpen ? 'open' : ''}`}>
         <button
@@ -128,67 +170,56 @@ export default function Activity() {
                 ['transfer', 'Transfers'],
               ]}
             />
-            <ComicDatePicker
-              label="MONTH"
-              mode="month"
-              allowClear
-              value={filters.month}
-              onChange={(value) => set('month', value)}
-            />
           </div>
         </div>
       </section>
       <section className="panel ledger-panel activity-ledger">
         {items.length ? (
-          items.map((item) =>
-            item.type === 'income' ? (
-              <IncomeRow
+          items.map((item) => {
+            const paidFromLabel = moneyLotUsageLabel(item, lotsByFund.get(item.fundId) || []);
+            return (
+              <CompactTransactionRow
                 key={item.id}
                 item={item}
-                onEdit={() =>
-                  setEditingIncome(data.remittances.find((entry) => entry.id === item.sourceId))
+                funds={data.funds}
+                onOpen={() => setSelectedEntry({ item, paidFromLabel })}
+                onEdit={
+                  item.type === 'income'
+                    ? () =>
+                        setEditingIncome(
+                          data.remittances.find((entry) => entry.id === item.sourceId),
+                        )
+                    : item.type === 'expense' && editableFundIds.has(item.fundId)
+                      ? () => setEditing(item)
+                      : null
                 }
-                onDelete={() => setDeletingIncome(item)}
-              />
-            ) : (
-              (() => {
-                const paidFromLabel = moneyLotUsageLabel(item, lotsByFund.get(item.fundId) || []);
-                return (
-                  <div key={item.id} className="trace-row">
-                    <TransactionRow
-                      item={item}
-                      funds={data.funds}
-                      categories={data.categories}
-                      memberships={data.memberships}
-                      paidFromLabel={paidFromLabel}
-                      onEdit={
-                        item.type === 'expense' && editableFundIds.has(item.fundId)
-                          ? setEditing
-                          : null
-                      }
-                      onDelete={
-                        (item.type === 'expense' && editableFundIds.has(item.fundId)) ||
+                onDelete={
+                  item.type === 'income'
+                    ? () => setDeletingIncome(item)
+                    : (item.type === 'expense' && editableFundIds.has(item.fundId)) ||
                         (item.type === 'transfer' &&
                           editableFundIds.has(item.fundId) &&
                           editableFundIds.has(item.counterpartyFundId))
-                          ? setDeleting
-                          : null
-                      }
-                    />
-                    {item.type !== 'transfer' && paidFromLabel && (
-                      <small className="paid-from">{paidFromLabel}</small>
-                    )}
-                  </div>
-                );
-              })()
-            ),
-          )
+                      ? () => setDeleting(item)
+                      : null
+                }
+              />
+            );
+          })
         ) : (
-          <Empty title="NOTHING'S MOVED YET.">
-            Real expenses, money received, and transfers will appear here.
+          <Empty title="NO TRANSACTIONS THIS MONTH.">
+            Choose another month or add a transaction to this one.
           </Empty>
         )}
       </section>
+      {selectedEntry && (
+        <TransactionDetails
+          {...selectedEntry}
+          funds={data.funds}
+          categories={data.categories}
+          onClose={() => setSelectedEntry(null)}
+        />
+      )}
       {editing && <QuickAdd edit={editing} onClose={() => setEditing(null)} />}
       {editingIncome && (
         <QuickAdd editIncome={editingIncome} onClose={() => setEditingIncome(null)} />
@@ -220,38 +251,6 @@ export default function Activity() {
   );
 }
 
-function IncomeRow({ item, onEdit, onDelete }) {
-  return (
-    <article className="income-row">
-      <div>
-        <small>MONEY RECEIVED · {friendlyDate(item.activityDate)}</small>
-        <strong>{item.description}</strong>
-        {item.note && <span>{item.note}</span>}
-      </div>
-      <div className="income-value-actions">
-        <b>+{money(item.amount)}</b>
-        <div className="income-actions">
-          <button
-            className="income-edit"
-            onClick={onEdit}
-            aria-label={`Edit ${item.description}`}
-            title="Edit"
-          >
-            ✎
-          </button>
-          <button
-            className="income-delete"
-            onClick={onDelete}
-            aria-label={`Delete ${item.description}`}
-            title="Delete"
-          >
-            ×
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
 function DeleteIncome({ item, onClose, onDelete }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

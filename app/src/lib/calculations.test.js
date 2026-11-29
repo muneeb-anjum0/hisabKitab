@@ -14,6 +14,7 @@ import {
   monthlyExportRows,
   fundExportRows,
   monthlyTotals,
+  safeToSpend,
   moveFund,
   patchFund,
   placeFund,
@@ -155,6 +156,12 @@ describe('financial ledger', () => {
       spent: 1000,
       remaining: 29000,
     });
+  });
+
+  it('keeps the spending plan separate from the actual balance', () => {
+    expect(safeToSpend(100000, 60000, 40000, 70)).toBe(10000);
+    expect(safeToSpend(100000, 60000, 5000, 70)).toBe(5000);
+    expect(safeToSpend(100000, 80000, 20000, 70)).toBe(0);
   });
 
   it('keeps multiple years of months ordered without mixing their ledgers', () => {

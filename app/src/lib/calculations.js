@@ -189,6 +189,13 @@ export function monthlyTotals(month, transactions, remittances) {
   return { received, spent, remaining: received - spent };
 }
 
+export function safeToSpend(received, spent, available, limitPercent = 70) {
+  const percent = Math.min(100, Math.max(0, Number(limitPercent) || 0));
+  const allowance = Math.max(0, Number(received) || 0) * (percent / 100);
+  const remainingAllowance = Math.max(0, allowance - Math.max(0, Number(spent) || 0));
+  return Math.min(Math.max(0, Number(available) || 0), remainingAllowance);
+}
+
 export function ledgerMonths(transactions, remittances, fallback = '') {
   const months = new Set(
     [
