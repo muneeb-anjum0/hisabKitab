@@ -1,49 +1,29 @@
-import { useState } from "react";
-import { useData } from "../../contexts/data";
-import { localISO } from "../../lib/dates";
-import {
-  buildMoneyLots,
-  consumeMoneyLots,
-  fundTotals,
-} from "../../lib/calculations";
-import { money } from "../../lib/currency";
-import {
-  Modal,
-  Button,
-  ComicDatePicker,
-  ComicSelect,
-  Field,
-} from "../comic/Comic";
+import { useState } from 'react';
+import { useData } from '../../contexts/data';
+import { localISO } from '../../lib/dates';
+import { buildMoneyLots, consumeMoneyLots, fundTotals } from '../../lib/calculations';
+import { money } from '../../lib/currency';
+import { Modal, Button, ComicDatePicker, ComicSelect, Field } from '../comic/Comic';
 
-const isPositive = (value) =>
-  Number.isFinite(Number(value)) && Number(value) > 0;
+const isPositive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
 
-export default function QuickAdd({
-  onClose,
-  initial = "menu",
-  edit = null,
-  editIncome = null,
-}) {
+export default function QuickAdd({ onClose, initial = 'menu', edit = null, editIncome = null }) {
   const data = useData();
-  const [mode, setMode] = useState(
-    edit ? "expense" : editIncome ? "remittance" : initial,
-  );
+  const [mode, setMode] = useState(edit ? 'expense' : editIncome ? 'remittance' : initial);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const funds = data.funds.filter(
     (fund) =>
       !fund.archived &&
       data.memberships.some(
-        (member) =>
-          member.fundId === fund.id &&
-          ["owner", "editor"].includes(member.role),
+        (member) => member.fundId === fund.id && ['owner', 'editor'].includes(member.role),
       ),
   );
 
   const submit = async (operation) => {
     if (busy) return;
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await operation();
       onClose();
@@ -52,24 +32,24 @@ export default function QuickAdd({
       setBusy(false);
     }
   };
-  if (mode === "menu" || mode === "transaction")
+  if (mode === 'menu' || mode === 'transaction')
     return (
       <Modal title="WHAT HAPPENED?" onClose={onClose}>
         <div className="quick-grid">
-          <button onClick={() => setMode("expense")}>
+          <button onClick={() => setMode('expense')}>
             <b>SPENT</b>
             <span>Add an expense</span>
           </button>
-          <button onClick={() => setMode("remittance")}>
+          <button onClick={() => setMode('remittance')}>
             <b>MONEY IN</b>
             <span>Record money received</span>
           </button>
-          <button onClick={() => setMode("transfer")}>
+          <button onClick={() => setMode('transfer')}>
             <b>TRANSFER</b>
             <span>Move money between Funds</span>
           </button>
-          {mode === "menu" && (
-            <button onClick={() => setMode("fund")}>
+          {mode === 'menu' && (
+            <button onClick={() => setMode('fund')}>
               <b>NEW FUND</b>
               <span>Create a place for your money</span>
             </button>
@@ -78,37 +58,50 @@ export default function QuickAdd({
       </Modal>
     );
 
-  const back = () =>
-    edit || editIncome || initial !== "menu" ? onClose() : setMode("menu");
-  if (mode === "expense")
+  const back = () => (edit || editIncome || initial !== 'menu' ? onClose() : setMode('menu'));
+  if (mode === 'expense')
     return (
       <ExpenseForm
         {...{ data, funds, edit, busy, error }}
         onBack={back}
         onSubmit={(values) =>
           submit(() =>
-            edit
-              ? data.updateTransaction(edit.id, values)
-              : data.addTransaction(values),
+            edit ? data.updateTransaction(edit.id, values) : data.addTransaction(values),
           )
         }
       />
     );
-  if (mode === "remittance")
+  if (mode === 'remittance')
     return (
       <RemittanceForm
         {...{ data, funds, editIncome, busy, error }}
         onBack={back}
         onSubmit={(values, allocations) =>
-          submit(() =>
-            editIncome
-              ? data.updateRemittance(editIncome.id, values, allocations)
-              : data.createRemittance(values, allocations),
-          )
+          submit(async () => {
+            if (editIncome) return data.updateRemittance(editIncome.id, values, allocations);
+            if (!allocations.length) {
+              const existing = funds.find(
+                (fund) =>
+                  fund.name.trim().toLowerCase() === 'all in one fund' && fund.type === 'personal',
+              );
+              const fund =
+                existing ||
+                (
+                  await data.createFund({
+                    name: 'All in One Fund',
+                    type: 'personal',
+                    accent: 'blue',
+                    goalAmount: 0,
+                  })
+                ).fund;
+              allocations = [{ fundId: fund.id, amount: values.totalAmount }];
+            }
+            return data.createRemittance(values, allocations);
+          })
         }
       />
     );
-  if (mode === "transfer")
+  if (mode === 'transfer')
     return (
       <TransferForm
         {...{ data, funds, busy, error }}
@@ -127,34 +120,25 @@ export default function QuickAdd({
 
 function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
   const [values, setValues] = useState({
-    amount: edit?.amount || "",
-    fundId:
-      edit?.fundId ||
-      localStorage.getItem("hk-last-fund") ||
-      funds[0]?.id ||
-      "",
-    description: edit?.description || "",
-    categoryId: edit?.categoryId || data.categories[0]?.id || "",
+    amount: edit?.amount || '',
+    fundId: edit?.fundId || (funds.length === 1 ? funds[0].id : ''),
+    description: edit?.description || '',
+    categoryId: edit?.categoryId || data.categories[0]?.id || '',
     date: edit?.date || localISO(),
-    note: edit?.note || "",
-    type: "expense",
-    preferredLotId: edit?.preferredLotId || "auto",
+    note: edit?.note || '',
+    type: 'expense',
+    preferredLotId: edit?.preferredLotId || 'auto',
   });
   const otherTransactions = edit
     ? data.transactions.filter((item) => item.id !== edit.id)
     : data.transactions;
   const lots = values.fundId
-    ? buildMoneyLots(
-        values.fundId,
-        data.allocations,
-        data.remittances,
-        otherTransactions,
-      )
+    ? buildMoneyLots(values.fundId, data.allocations, data.remittances, otherTransactions)
     : [];
   const consumption = consumeMoneyLots(
     lots,
     values.amount,
-    values.preferredLotId === "auto" ? null : values.preferredLotId,
+    values.preferredLotId === 'auto' ? null : values.preferredLotId,
   );
   const valid =
     isPositive(values.amount) &&
@@ -165,11 +149,9 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
   const save = (event) => {
     event.preventDefault();
     if (!valid || busy) return;
-    localStorage.setItem("hk-last-fund", values.fundId);
     onSubmit({
       ...values,
-      preferredLotId:
-        values.preferredLotId === "auto" ? null : values.preferredLotId,
+      preferredLotId: values.preferredLotId === 'auto' ? null : values.preferredLotId,
       lotUsages: consumption.usages,
       amount: Number(values.amount),
       description: values.description.trim(),
@@ -177,11 +159,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
     });
   };
   return (
-    <Modal
-      title={edit ? "EDIT EXPENSE" : "ADD EXPENSE"}
-      onClose={onBack}
-      tone="expense"
-    >
+    <Modal title={edit ? 'EDIT EXPENSE' : 'ADD EXPENSE'} onClose={onBack} tone="expense">
       {!funds.length ? (
         <NoFunds onCreate={() => onBack()} />
       ) : (
@@ -202,6 +180,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
           <div className="form-pair">
             <ComicSelect
               label="FUND"
+              placeholder="Pick a fund"
               value={values.fundId}
               onChange={(fundId) => setValues({ ...values, fundId })}
               options={funds.map((fund) => [fund.id, fund.name])}
@@ -217,9 +196,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
               required
               maxLength="80"
               value={values.description}
-              onChange={(e) =>
-                setValues({ ...values, description: e.target.value })
-              }
+              onChange={(e) => setValues({ ...values, description: e.target.value })}
               placeholder="Groceries, fuel, chai…"
             />
           </Field>
@@ -243,16 +220,14 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
               <ComicSelect
                 label="USE MONEY FROM"
                 value={values.preferredLotId}
-                onChange={(preferredLotId) =>
-                  setValues({ ...values, preferredLotId })
-                }
+                onChange={(preferredLotId) => setValues({ ...values, preferredLotId })}
                 options={[
-                  ["auto", "Auto · oldest available first"],
+                  ['auto', 'Auto · oldest available first'],
                   ...lots
                     .filter((lot) => lot.remaining > 0)
                     .map((lot) => [
                       lot.id,
-                      `Lot #${String(lot.number).padStart(2, "0")} · ${lot.source} · ${money(lot.remaining)} left`,
+                      `Lot #${String(lot.number).padStart(2, '0')} · ${lot.source} · ${money(lot.remaining)} left`,
                     ]),
                 ]}
               />
@@ -260,18 +235,14 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
                 <textarea
                   maxLength="300"
                   value={values.note}
-                  onChange={(e) =>
-                    setValues({ ...values, note: e.target.value })
-                  }
+                  onChange={(e) => setValues({ ...values, note: e.target.value })}
                   rows="2"
                 />
               </Field>
             </div>
           </details>
           {consumption.uncovered > 0 && (
-            <p className="form-error">
-              This Fund is short by {money(consumption.uncovered)}.
-            </p>
+            <p className="form-error">This Fund is short by {money(consumption.uncovered)}.</p>
           )}
           {error && (
             <p className="form-error" role="alert">
@@ -279,7 +250,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
             </p>
           )}
           <Button disabled={busy || !valid}>
-            {busy ? "SAVING…" : edit ? "SAVE CHANGES" : "ADD EXPENSE"}
+            {busy ? 'SAVING…' : edit ? 'SAVE CHANGES' : 'ADD EXPENSE'}
           </Button>
         </form>
       )}
@@ -287,39 +258,24 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
   );
 }
 
-function RemittanceForm({
-  data,
-  funds,
-  editIncome,
-  busy,
-  error,
-  onBack,
-  onSubmit,
-}) {
+function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit }) {
   const existingAllocations = editIncome
     ? data.allocations.filter((item) => item.remittanceId === editIncome.id)
     : [];
   const [values, setValues] = useState({
-    sender: editIncome?.sender || "",
-    totalAmount: editIncome?.totalAmount || "",
+    sender: editIncome?.sender || '',
+    totalAmount: editIncome?.totalAmount || '',
     receivedAt: editIncome?.receivedAt || localISO(),
-    note: editIncome?.note || "",
+    note: editIncome?.note || '',
   });
   const [allocationValues, setAllocationValues] = useState(() =>
-    Object.fromEntries(
-      existingAllocations.map((item) => [item.fundId, item.amount]),
-    ),
+    Object.fromEntries(existingAllocations.map((item) => [item.fundId, item.amount])),
   );
   const [split, setSplit] = useState(existingAllocations.length > 1);
-  const [purpose, setPurpose] = useState(
-    existingAllocations[0]?.fundId || funds[0]?.id || "",
-  );
+  const [purpose, setPurpose] = useState(existingAllocations[0]?.fundId || funds[0]?.id || '');
   const allocated = split
-    ? Object.values(allocationValues).reduce(
-        (total, value) => total + (Number(value) || 0),
-        0,
-      )
-    : purpose
+    ? Object.values(allocationValues).reduce((total, value) => total + (Number(value) || 0), 0)
+    : purpose || !editIncome
       ? Number(values.totalAmount) || 0
       : 0;
   const remaining = (Number(values.totalAmount) || 0) - allocated;
@@ -327,7 +283,6 @@ function RemittanceForm({
     isPositive(values.totalAmount) &&
     values.sender.trim() &&
     values.receivedAt &&
-    funds.length > 0 &&
     Math.abs(remaining) < 0.005;
   const save = (event) => {
     event.preventDefault();
@@ -352,7 +307,7 @@ function RemittanceForm({
   };
   return (
     <Modal
-      title={editIncome ? "EDIT MONEY RECEIVED" : "ADD MONEY"}
+      title={editIncome ? 'EDIT MONEY RECEIVED' : 'ADD MONEY'}
       onClose={onBack}
       wide
       tone="income"
@@ -365,9 +320,7 @@ function RemittanceForm({
                 required
                 maxLength="80"
                 value={values.sender}
-                onChange={(e) =>
-                  setValues({ ...values, sender: e.target.value })
-                }
+                onChange={(e) => setValues({ ...values, sender: e.target.value })}
                 placeholder="Dad"
               />
             </Field>
@@ -380,9 +333,7 @@ function RemittanceForm({
                 inputMode="decimal"
                 className="amount-input"
                 value={values.totalAmount}
-                onChange={(e) =>
-                  setValues({ ...values, totalAmount: e.target.value })
-                }
+                onChange={(e) => setValues({ ...values, totalAmount: e.target.value })}
               />
             </Field>
             <ComicDatePicker
@@ -390,10 +341,7 @@ function RemittanceForm({
               value={values.receivedAt}
               onChange={(receivedAt) => setValues({ ...values, receivedAt })}
             />
-            <details
-              className="form-advanced"
-              defaultOpen={Boolean(editIncome?.note)}
-            >
+            <details className="form-advanced" defaultOpen={Boolean(editIncome?.note)}>
               <summary>
                 ADD A NOTE <small>Optional</small>
               </summary>
@@ -403,9 +351,7 @@ function RemittanceForm({
                     maxLength="300"
                     rows="2"
                     value={values.note}
-                    onChange={(e) =>
-                      setValues({ ...values, note: e.target.value })
-                    }
+                    onChange={(e) => setValues({ ...values, note: e.target.value })}
                   />
                 </Field>
               </div>
@@ -420,14 +366,13 @@ function RemittanceForm({
                   value={purpose}
                   disabled={split}
                   onChange={setPurpose}
-                  options={funds.map((fund) => [fund.id, fund.name])}
+                  options={[
+                    ['', 'All in One Fund (automatic)'],
+                    ...funds.map((fund) => [fund.id, fund.name]),
+                  ]}
                 />
-                <button
-                  type="button"
-                  className="split-toggle"
-                  onClick={() => setSplit(!split)}
-                >
-                  {split ? "← USE ONE FUND" : "+ SPLIT ACROSS FUNDS"}
+                <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
+                  {split ? '← USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
                 </button>
                 {split &&
                   funds.map((fund) => (
@@ -437,7 +382,7 @@ function RemittanceForm({
                         min="0"
                         step="1"
                         inputMode="decimal"
-                        value={allocationValues[fund.id] || ""}
+                        value={allocationValues[fund.id] || ''}
                         onChange={(e) =>
                           setAllocationValues({
                             ...allocationValues,
@@ -450,23 +395,25 @@ function RemittanceForm({
                   ))}
               </>
             ) : (
-              <p>Create a Fund first. Every rupee must have a job.</p>
+              <p>Your money will go into a new All in One Fund automatically.</p>
             )}
-            <div className={`remaining ${remaining < 0 ? "bad" : ""}`}>
-              <span>ALLOCATED</span>
-              <strong>{money(allocated)}</strong>
-            </div>
-            <div className={`remaining ${remaining < 0 ? "bad" : ""}`}>
-              <span>UNALLOCATED</span>
-              <strong>{money(remaining)}</strong>
-            </div>
-            <small>Allocate the complete amount before saving.</small>
+            {funds.length > 0 && (
+              <>
+                <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
+                  <span>ALLOCATED</span>
+                  <strong>{money(allocated)}</strong>
+                </div>
+                <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
+                  <span>UNALLOCATED</span>
+                  <strong>{money(remaining)}</strong>
+                </div>
+                <small>Allocate the complete amount before saving.</small>
+              </>
+            )}
           </div>
         </div>
         {remaining < 0 && (
-          <p className="form-error">
-            Your split is {money(-remaining)} over the amount received.
-          </p>
+          <p className="form-error">Your split is {money(-remaining)} over the amount received.</p>
         )}
         {error && (
           <p className="form-error" role="alert">
@@ -474,7 +421,7 @@ function RemittanceForm({
           </p>
         )}
         <Button className="remittance-submit" disabled={busy || !valid}>
-          {busy ? "SAVING…" : editIncome ? "SAVE CHANGES" : "SAVE MONEY"}
+          {busy ? 'SAVING…' : editIncome ? 'SAVE CHANGES' : 'SAVE MONEY'}
         </Button>
       </form>
     </Modal>
@@ -483,22 +430,17 @@ function RemittanceForm({
 
 function TransferForm({ data, funds, busy, error, onBack, onSubmit }) {
   const [values, setValues] = useState({
-    fromId: funds[0]?.id || "",
-    toId: funds[1]?.id || "",
-    amount: "",
+    fromId: funds[0]?.id || '',
+    toId: funds[1]?.id || '',
+    amount: '',
     date: localISO(),
-    note: "",
+    note: '',
   });
   const available = values.fromId
     ? fundTotals(values.fromId, data.allocations, data.transactions).remaining
     : 0;
   const lots = values.fromId
-    ? buildMoneyLots(
-        values.fromId,
-        data.allocations,
-        data.remittances,
-        data.transactions,
-      )
+    ? buildMoneyLots(values.fromId, data.allocations, data.remittances, data.transactions)
     : [];
   const consumption = consumeMoneyLots(lots, values.amount);
   const valid =
@@ -523,8 +465,7 @@ function TransferForm({ data, funds, busy, error, onBack, onSubmit }) {
                 amount: Number(values.amount),
                 note: values.note.trim(),
                 lotUsages: consumption.usages,
-                sourceFundName:
-                  funds.find((fund) => fund.id === values.fromId)?.name || "",
+                sourceFundName: funds.find((fund) => fund.id === values.fromId)?.name || '',
               });
           }}
         >
@@ -568,29 +509,21 @@ function TransferForm({ data, funds, busy, error, onBack, onSubmit }) {
                 <input
                   maxLength="300"
                   value={values.note}
-                  onChange={(e) =>
-                    setValues({ ...values, note: e.target.value })
-                  }
+                  onChange={(e) => setValues({ ...values, note: e.target.value })}
                 />
               </Field>
             </div>
           </details>
-          {values.fromId === values.toId && (
-            <p className="form-error">Pick two different Funds.</p>
-          )}
+          {values.fromId === values.toId && <p className="form-error">Pick two different Funds.</p>}
           {Number(values.amount) > available && (
-            <p className="form-error">
-              That Fund only has {money(available)} available.
-            </p>
+            <p className="form-error">That Fund only has {money(available)} available.</p>
           )}
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
-          <Button disabled={busy || !valid}>
-            {busy ? "TRANSFERRING…" : "TRANSFER MONEY"}
-          </Button>
+          <Button disabled={busy || !valid}>{busy ? 'TRANSFERRING…' : 'TRANSFER MONEY'}</Button>
         </form>
       )}
     </Modal>
@@ -599,9 +532,9 @@ function TransferForm({ data, funds, busy, error, onBack, onSubmit }) {
 
 function FundForm({ busy, error, onBack, onSubmit }) {
   const [values, setValues] = useState({
-    name: "",
-    type: "personal",
-    accent: "blue",
+    name: '',
+    type: 'personal',
+    accent: 'blue',
     goalAmount: 0,
   });
   const valid = values.name.trim().length > 0;
@@ -647,17 +580,17 @@ function FundForm({ busy, error, onBack, onSubmit }) {
               value={values.type}
               onChange={(type) => setValues({ ...values, type })}
               options={[
-                ["personal", "Personal"],
-                ["shared", "Shared"],
+                ['personal', 'Personal'],
+                ['shared', 'Shared'],
               ]}
             />
             <fieldset className="swatches">
               <legend>ACCENT</legend>
-              {["blue", "red", "green", "purple", "yellow"].map((accent) => (
+              {['blue', 'red', 'green', 'purple', 'yellow'].map((accent) => (
                 <button
                   type="button"
                   aria-label={accent}
-                  className={`${accent} ${values.accent === accent ? "active" : ""}`}
+                  className={`${accent} ${values.accent === accent ? 'active' : ''}`}
                   onClick={() => setValues({ ...values, accent })}
                   key={accent}
                 />
@@ -670,17 +603,13 @@ function FundForm({ busy, error, onBack, onSubmit }) {
             {error}
           </p>
         )}
-        <Button disabled={busy || !valid}>
-          {busy ? "CREATING…" : "CREATE FUND"}
-        </Button>
+        <Button disabled={busy || !valid}>{busy ? 'CREATING…' : 'CREATE FUND'}</Button>
       </form>
     </Modal>
   );
 }
 
-function NoFunds({
-  message = "Create your first Fund before recording an expense.",
-}) {
+function NoFunds({ message = 'Create your first Fund before recording an expense.' }) {
   return (
     <div className="empty">
       <h3>NO FUNDS YET.</h3>

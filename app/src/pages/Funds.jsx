@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { useData } from "../contexts/data";
-import { fundTotals, sortFunds } from "../lib/calculations";
-import { money } from "../lib/currency";
-import { Modal, Field, Button, ComicSelect } from "../components/comic/Comic";
-import { useAuth } from "../contexts/auth";
-import FundManagement from "../components/common/FundManagement";
-import FundIconBadge from "../components/common/FundIconBadge";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useData } from '../contexts/data';
+import { fundTotals, sortFunds } from '../lib/calculations';
+import { money } from '../lib/currency';
+import { Modal, Field, Button, ComicSelect } from '../components/comic/Comic';
+import { useAuth } from '../contexts/auth';
+import FundManagement from '../components/common/FundManagement';
+import FundIconBadge from '../components/common/FundIconBadge';
 
 export default function Funds() {
   const data = useData();
@@ -19,20 +19,14 @@ export default function Funds() {
     const totals = fundTotals(fund.id, data.allocations, data.transactions);
     const goalPercent =
       Number(fund.goalAmount) > 0
-        ? Math.min(
-            100,
-            Math.round((Math.max(0, totals.remaining) / fund.goalAmount) * 100),
-          )
+        ? Math.min(100, Math.round((Math.max(0, totals.remaining) / fund.goalAmount) * 100))
         : 0;
     const owner = data.memberships.some(
-      (item) =>
-        item.fundId === fund.id &&
-        item.userId === user.uid &&
-        item.role === "owner",
+      (item) => item.fundId === fund.id && item.userId === user.uid && item.role === 'owner',
     );
     return (
       <article
-        className={`fund-strip fund-clean-card ${fund.accent} ${fund.archived ? "archived" : ""}`}
+        className={`fund-strip fund-clean-card ${fund.accent} ${fund.archived ? 'archived' : ''}`}
         key={fund.id}
       >
         <Link className="fund-strip-link" to={`/funds/${fund.id}`}>
@@ -42,8 +36,8 @@ export default function Funds() {
               {fund.archived && <small>ARCHIVED</small>}
               <h2>{fund.name}</h2>
               <span>
-                {fund.type === "shared" ? "SHARED FUND" : "YOUR FUND"} · #
-                {String(index + 1).padStart(2, "0")}
+                {fund.type === 'shared' ? 'SHARED FUND' : 'YOUR FUND'} · #
+                {String(index + 1).padStart(2, '0')}
               </span>
             </div>
           </div>
@@ -54,8 +48,7 @@ export default function Funds() {
           {Number(fund.goalAmount) > 0 && (
             <div className="fund-clean-goal">
               <span>
-                GOAL · {money(Math.max(0, totals.remaining))} /{" "}
-                {money(fund.goalAmount)}
+                GOAL · {money(Math.max(0, totals.remaining))} / {money(fund.goalAmount)}
               </span>
               <b>{goalPercent}%</b>
               <i aria-hidden="true">
@@ -83,7 +76,7 @@ export default function Funds() {
             <strong>NO ACTIVE FUNDS</strong>
             <p>
               Create a new fund above
-              {archivedFunds.length ? ", or open the archive below" : ""}.
+              {archivedFunds.length ? ', or open the archive below' : ''}.
             </p>
           </div>
         )}
@@ -97,17 +90,17 @@ export default function Funds() {
           >
             <span>ARCHIVED FUNDS</span>
             <small>{archivedFunds.length}</small>
-            <b>{showArchived ? "HIDE −" : "SHOW +"}</b>
+            <b>{showArchived ? 'HIDE −' : 'SHOW +'}</b>
           </button>
-          {showArchived && (
+          <div
+            className={`archive-drawer ${showArchived ? 'open' : ''}`}
+            inert={!showArchived ? '' : undefined}
+          >
             <div className="archived-funds-body">
-              <p>
-                These funds are out of the way. Open one to see its history or
-                restore it.
-              </p>
+              <p>These funds are out of the way. Open one to see its history or restore it.</p>
               <div className="fund-list">{archivedFunds.map(renderFund)}</div>
             </div>
-          )}
+          </div>
         </section>
       )}
       {creating && (
@@ -125,19 +118,19 @@ export default function Funds() {
 
 function NewFund({ onClose, onSave }) {
   const [values, setValues] = useState({
-    name: "",
-    type: "personal",
-    accent: "blue",
+    name: '',
+    type: 'personal',
+    accent: 'blue',
     monthlyBudget: 0,
     goalAmount: 0,
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const submit = async (event) => {
     event.preventDefault();
     if (!values.name.trim() || busy) return;
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await onSave({ ...values, name: values.name.trim() });
     } catch (saveError) {
@@ -153,9 +146,7 @@ function NewFund({ onClose, onSave }) {
             required
             maxLength="35"
             value={values.name}
-            onChange={(event) =>
-              setValues({ ...values, name: event.target.value })
-            }
+            onChange={(event) => setValues({ ...values, name: event.target.value })}
             placeholder="Personal, House…"
           />
         </Field>
@@ -199,17 +190,17 @@ function NewFund({ onClose, onSave }) {
               value={values.type}
               onChange={(type) => setValues({ ...values, type })}
               options={[
-                ["personal", "Personal"],
-                ["shared", "Shared"],
+                ['personal', 'Personal'],
+                ['shared', 'Shared'],
               ]}
             />
             <fieldset className="swatches">
               <legend>ACCENT</legend>
-              {["blue", "red", "green", "purple", "yellow"].map((accent) => (
+              {['blue', 'red', 'green', 'purple', 'yellow'].map((accent) => (
                 <button
                   type="button"
                   aria-label={accent}
-                  className={`${accent} ${values.accent === accent ? "active" : ""}`}
+                  className={`${accent} ${values.accent === accent ? 'active' : ''}`}
                   onClick={() => setValues({ ...values, accent })}
                   key={accent}
                 />
@@ -218,9 +209,7 @@ function NewFund({ onClose, onSave }) {
           </div>
         </details>
         {error && <p className="form-error">{error}</p>}
-        <Button disabled={busy || !values.name.trim()}>
-          {busy ? "CREATING…" : "CREATE FUND"}
-        </Button>
+        <Button disabled={busy || !values.name.trim()}>{busy ? 'CREATING…' : 'CREATE FUND'}</Button>
       </form>
     </Modal>
   );

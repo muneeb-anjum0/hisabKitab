@@ -105,12 +105,6 @@ export default function Auth() {
         <div className="auth-logo">
           <img src="/brand-emblem.png" alt="HisabKitab" />
         </div>
-        <div className="auth-corner" aria-hidden="true">
-          <div className="pow">Rs.</div>
-          <span className="auth-corner-plus">+</span>
-          <span className="auth-corner-check">✓</span>
-          <span className="auth-corner-ledger">≡</span>
-        </div>
         <h1>
           MONEY.
           <br />

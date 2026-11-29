@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityItems, recentTransactions } from './ledgerItems';
+import { activityItems, recentTransactions, activeFundActivity } from './ledgerItems';
 
 const transferPair = [
   {
@@ -49,4 +49,37 @@ describe('ledger item selectors', () => {
     expect(items.map((item) => item.id)).toEqual(['remittance-income', 'transfer-out']);
     expect(items[0]).toMatchObject({ type: 'income', description: 'Money from Bhai' });
   });
+});
+
+it('shows only active fund activity and the active portion of split income', () => {
+  const funds = [{ id: 'active' }, { id: 'archived', archived: true }];
+  const transactions = [
+    { id: 'a', type: 'expense', fundId: 'active', date: '2026-11-01', amount: 10 },
+    { id: 'b', type: 'expense', fundId: 'archived', date: '2026-11-01', amount: 20 },
+    {
+      id: 't',
+      type: 'transfer',
+      fundId: 'active',
+      sourceFundId: 'active',
+      destinationFundId: 'archived',
+      date: '2026-11-01',
+      amount: -5,
+    },
+  ];
+  const income = [{ id: 'r', sender: 'Dad', receivedAt: '2026-11-01', totalAmount: 100 }];
+  const allocations = [
+    { remittanceId: 'r', fundId: 'active', amount: 40 },
+    { remittanceId: 'r', fundId: 'archived', amount: 60 },
+  ];
+  const items = activeFundActivity(transactions, income, allocations, funds);
+  expect(items.map((item) => item.id).sort()).toEqual(['a', 'remittance-r']);
+  expect(items.find((item) => item.type === 'income').amount).toBe(40);
+  expect(
+    activeFundActivity(
+      transactions,
+      income,
+      allocations,
+      funds.map((fund) => ({ ...fund, archived: true })),
+    ),
+  ).toEqual([]);
 });

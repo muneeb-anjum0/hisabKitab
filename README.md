@@ -2,81 +2,37 @@
 
 > Every rupee has a job.
 
-[![Latest release](https://img.shields.io/github/v/release/muneeb-anjum0/hisabKitab?style=flat-square&color=f4d431)](https://github.com/muneeb-anjum0/hisabKitab/releases/latest)
-[![Website](https://img.shields.io/badge/website-visit-2d75e8?style=flat-square)](https://hisabkitab-a0c26.web.app)
-[![Checks](https://img.shields.io/github/actions/workflow/status/muneeb-anjum0/hisabKitab/quality.yml?branch=main&style=flat-square)](https://github.com/muneeb-anjum0/hisabKitab/actions/workflows/quality.yml)
+HisabKitab is a comic-styled Android money manager for Pakistani rupees. Record income and expenses, organize money into funds, and understand what is available without losing track of the details.
 
-HisabKitab is a comic-styled money manager built around one simple rule: give every
-rupee a purpose. Track what comes in, divide it into Funds, record spending, and see
-where your money went without wrestling with a traditional spreadsheet.
+[Visit the website](https://hisabkitab-a0c26.web.app) · [Download the latest published APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest) · [Report an issue](https://github.com/muneeb-anjum0/hisabKitab/issues)
 
-## Get HisabKitab
+The website introduces the app and links to its Android download. The application itself runs in the APK. The latest published release may not yet include changes on the `main` branch.
 
-- [Explore HisabKitab](https://hisabkitab-a0c26.web.app)
-- [Download the Android APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk)
+## What you can do
 
-To install the APK, download `HisabKitab.apk`, open it on your Android phone, and
-approve installation from your browser or file manager when Android asks.
+- See your available balance, this month's income and spending, and add an expense from the home screen.
+- Set a monthly **Safe to Spend** percentage. The estimate is the selected percentage of this month's income minus this month's spending, limited to your available balance. It is a guide and does not lock money.
+- Create personal or shared funds, record income and expenses, move money between funds, and review money lots.
+- Let the app create an **All in One Fund** when you add income without choosing a fund. When recording an expense, a single available fund is selected automatically; with several funds, choose one.
+- Browse transactions by month, search and filter them, and view details. Archived funds' entries are hidden from the Transactions screen until restored. Transfers are hidden if either fund is archived; split income shows the portion allocated to active funds.
+- View monthly and per-fund summaries and export Excel workbooks.
+- Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date.
+- Work offline; supported changes are cached and queued for synchronization when connectivity returns.
 
-Versions 1.0.3 and newer use the same signing key and can update one another. If you
-have 1.0.2 installed, sync or export your data first, then uninstall it before installing
-the latest version.
+## Installing and protecting your data
 
-## Highlights
+Download an APK from the releases page and open it on your Android device. Android may ask you to allow installation from the browser or file manager. An update must be signed with the same key as the installed app; otherwise Android requires an uninstall. Sync and export a backup before uninstalling.
 
-- Separate money into color-coded Funds.
-- Record money received, expenses, and transfers.
-- See recent activity and month-by-month breakdowns.
-- Export styled monthly and per-Fund Excel workbooks.
-- Continue working offline and sync changes when the connection returns.
-- Share selected Funds with other registered users.
-- Add, edit, reorder, archive, and remove Funds and categories.
-- Use square and rectangular Android home-screen widgets for quick actions.
-- Set monthly Fund limits and review spending by Fund and category.
-- Schedule monthly income and expenses, with optional Android reminders.
-- Export an account backup and restore it to the same empty account.
+Your account data is stored in Firebase and access to a shared fund is limited to its members. Export a backup from Profile regularly. Restore is intended for the same account into an empty account; the backup reconstructs other members' shared contributions because their private income records are not included.
 
-## Your data
+Archiving a fund preserves its history. The app only permits permanent deletion of empty funds; a bulk deletion feature is not currently available. Dark mode is saved per account and cached on the device.
 
-Your ledger is tied to your account and synchronized through Firebase. Offline
-changes are cached on your device and queued for synchronization. Shared Funds are
-visible only to the members added to them.
+## Development
 
-For safety, keep an account backup from Profile. It contains Funds you own and their
-money lots. When restoring a shared Fund, contributions from other people are
-reconstructed under your account because their private income records are not in
-your backup. Excel exports remain available for reports.
+The Android app uses React, Vite, Capacitor, and Firebase. The public website is a separate Vite entry point. Start with the [developer guide](docs/DEVELOPMENT.md) for setup, tests, Android builds, Firebase rules, and repository structure. See [contributing](.github/CONTRIBUTING.md) and [security](.github/SECURITY.md) for project policies.
 
-## Project quality
+## Future ideas
 
-Automated checks cover money calculations, backup validation, recurring dates, and
-Firestore access rules. Android launch timing can be measured on a connected phone
-with `scripts/benchmark-android.sh`; results depend on the device and its state.
-
-## Planned enhancements
-
-The goal is to keep HisabKitab focused and easy to use while making it more helpful
-for everyday Pakistani personal and household finance. These are planned ideas, not
-promises or release dates.
-
-- More flexible recurrence schedules and background reminders.
-- Richer spending insights and cash-flow views.
-- Receipt and bill attachments for important transactions.
-- Faster shared-Fund collaboration, member roles, and an easier way to settle up.
-- Search improvements, saved filters, tags, and smarter transaction suggestions.
-- Better onboarding with sample data and a guided first-budget setup.
-- Optional biometric/PIN app lock for an extra layer of privacy on a shared phone.
-- Home-screen widgets, quick-add shortcuts, and notification actions that make daily
-  logging quicker.
-- Accessibility improvements, including stronger contrast choices and larger-text support.
-- A smoother path to Play Store distribution and regular stable releases.
-
-## Support
-
-If something behaves unexpectedly, open a
-[GitHub issue](https://github.com/muneeb-anjum0/hisabKitab/issues) with your device,
-Android or browser version, and a short description of what happened.
-
----
+Possible improvements include more flexible recurring schedules, richer spending insights, receipt attachments, stronger accessibility, optional app lock, and Play Store distribution. These are ideas rather than promised features or dates.
 
 Built and maintained by [Muneeb Anjum](https://github.com/muneeb-anjum0).
