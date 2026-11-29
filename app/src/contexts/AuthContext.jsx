@@ -13,6 +13,14 @@ export function AuthProvider({ children }) {
     if (!firebaseConfigured || !auth) return undefined;
 
     return onAuthStateChanged(auth, (nextUser) => {
+      if (window.Capacitor?.isNativePlatform?.()) {
+        import('../lib/nayapayImport')
+          .then(async ({ NayaPayImport }) => {
+            const status = await NayaPayImport.status();
+            if (status.enabled && status.owner !== nextUser?.uid) await NayaPayImport.disable();
+          })
+          .catch(console.warn);
+      }
       setUser(nextUser);
       setLoading(false);
     });
@@ -31,7 +39,13 @@ export function AuthProvider({ children }) {
         (await import('../services/authService')).resetPassword(email),
       changeDisplayName: async (name) =>
         (await import('../services/authService')).changeDisplayName(user, name),
-      logout: async () => (await import('../services/authService')).logout(),
+      logout: async () => {
+        if (window.Capacitor?.isNativePlatform?.()) {
+          const { NayaPayImport } = await import('../lib/nayapayImport');
+          await NayaPayImport.disable();
+        }
+        return (await import('../services/authService')).logout();
+      },
     }),
     [user, loading],
   );

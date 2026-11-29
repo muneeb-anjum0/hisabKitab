@@ -17,6 +17,8 @@ public class MainActivity extends BridgeActivity {
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN
         );
+        registerPlugin(PermissionSettingsPlugin.class);
+        registerPlugin(NayaPayPlugin.class);
         super.onCreate(savedInstanceState);
         hideStatusBar();
         WebView webView = getBridge().getWebView();

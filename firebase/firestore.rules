@@ -90,6 +90,16 @@ service cloud.firestore {
           || request.resource.data.darkMode is bool);
       allow delete: if false;
     }
+    match /users/{uid}/nayapayImports/{importId} {
+      allow read: if isSelf(uid);
+      allow create: if isSelf(uid)
+        && importId.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['fundId', 'type', 'createdAt'])
+        && request.resource.data.type in ['expense', 'income']
+        && canEdit(request.resource.data.fundId);
+      allow update, delete: if false;
+    }
+
     match /publicProfiles/{uid} {
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit != null && request.query.limit <= 1;

@@ -20,6 +20,7 @@ export default function RecurringSettings() {
   }, [data.funds, data.memberships, user.uid]);
   const formRef = useRef(null);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [notificationDenied, setNotificationDenied] = useState(false);
   const freshValues = () => ({
     type: 'expense',
     description: '',
@@ -158,16 +159,36 @@ export default function RecurringSettings() {
             try {
               const { requestReminderPermission, syncRecurringReminders } =
                 await import('../../lib/reminders');
+              setNotificationDenied(false);
               await requestReminderPermission();
               await syncRecurringReminders(data.recurringRules || []);
               setRemindersEnabled(true);
               data.setToast({ type: 'success', message: 'REMINDERS ENABLED.' });
             } catch (permissionError) {
+              setNotificationDenied(permissionError.code === 'notifications-denied');
               setError(permissionError.message);
             }
           }}
         >
           ENABLE DEVICE REMINDERS
+        </Button>
+      )}
+      {notificationDenied && (
+        <Button
+          type="button"
+          variant="paper"
+          onClick={async () => {
+            try {
+              const { registerPlugin } = await import('@capacitor/core');
+              await registerPlugin('PermissionSettings').openNotifications();
+            } catch {
+              setError(
+                'Open Android Settings → Apps → HisabKitab → Notifications to enable notifications.',
+              );
+            }
+          }}
+        >
+          OPEN NOTIFICATION SETTINGS
         </Button>
       )}
       {error && (
