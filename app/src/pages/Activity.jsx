@@ -50,7 +50,7 @@ export default function Activity() {
     () => ledgerMonths(data.transactions, data.remittances),
     [data.transactions, data.remittances],
   );
-  const selectedMonth = chosenMonth || recordedMonths[0] || monthKey();
+  const selectedMonth = chosenMonth || monthKey();
   const monthOptions = useMemo(
     () =>
       [...new Set([...recordedMonths, monthKey(), selectedMonth])]
@@ -219,8 +219,24 @@ export default function Activity() {
             );
           })
         ) : (
-          <Empty title="NO TRANSACTIONS THIS MONTH.">
-            Choose another month or add a transaction to this one.
+          <Empty
+            title={activeCount ? 'NO MATCHING TRANSACTIONS.' : 'NO ACTIVE FUND ACTIVITY.'}
+            action={
+              activeCount ? (
+                <Button
+                  variant="paper"
+                  onClick={() =>
+                    setFilters({ search: '', fund: 'all', category: 'all', type: 'all' })
+                  }
+                >
+                  CLEAR FILTERS
+                </Button>
+              ) : null
+            }
+          >
+            {activeCount
+              ? 'Try clearing your filters or choosing another month.'
+              : 'Choose another month or restore an archived fund to see its activity.'}
           </Empty>
         )}
       </section>
@@ -269,14 +285,17 @@ function DeleteIncome({ item, onClose, onDelete }) {
   return (
     <Modal title="DELETE MONEY RECEIVED?" onClose={onClose}>
       <div className="delete-preview">
-        <strong>{money(item.amount)}</strong>
+        <strong>{money(item.originalAmount ?? item.amount)}</strong>
         <span>{item.description}</span>
+        {item.originalAmount !== item.amount && (
+          <span>Shown in this view: {money(item.amount)}</span>
+        )}
       </div>
       <div className="history-warning">
         <b>THIS CHANGES THE FUND.</b>
         <p>
-          The receipt and every Fund allocation created from it will be removed. Existing expenses
-          remain in your ledger.
+          This deletes the entire original receipt and all its allocations, including those in
+          archived funds. Existing expenses remain in your ledger.
         </p>
       </div>
       {error && <p className="form-error">{error}</p>}

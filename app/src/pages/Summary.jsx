@@ -118,7 +118,7 @@ export default function Summary() {
         <div>
           <span className="kicker">MONTH BY MONTH</span>
           <h1>THE RECAP</h1>
-          <p>A clear look at where your money went.</p>
+          <p>A clear look at where your money went, including archived funds.</p>
         </div>
         <div className="summary-tools">
           <ComicDatePicker label="SUMMARY MONTH" mode="month" value={month} onChange={setMonth} />
@@ -153,7 +153,9 @@ export default function Summary() {
           <b>
             {summary.difference === null
               ? 'NO PRIOR DATA'
-              : `${summary.difference > 0 ? '+' : ''}${Math.round(summary.difference)}% SPENT`}
+              : summary.difference === 0
+                ? 'SAME AS LAST MONTH'
+                : `${Math.abs(Math.round(summary.difference))}% ${summary.difference > 0 ? 'MORE' : 'LESS'} THAN LAST MONTH`}
           </b>
         </span>
       </div>

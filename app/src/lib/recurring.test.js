@@ -12,3 +12,9 @@ describe('monthly recurring dates', () => {
     expect(nextOccurrence({ startDate: '2027-05-01', day: 12 }, '2026-11-27')).toBe('2027-05-12');
   });
 });
+
+it('uses the last day in shorter months for a date on the 31st', () => {
+  const rule = { startDate: '2027-01-31', day: 31 };
+  expect(dueOccurrences(rule, '2027-03-31')).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
+  expect(nextOccurrence(rule, '2028-02-01')).toBe('2028-02-29');
+});

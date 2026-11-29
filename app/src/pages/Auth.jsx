@@ -100,7 +100,7 @@ export default function Auth() {
   };
 
   return (
-    <main className="auth-page">
+    <main className={`auth-page ${isSignup ? 'auth-signup' : ''}`}>
       <section className="auth-art">
         <div className="auth-logo">
           <img src="/brand-emblem.png" alt="HisabKitab" />

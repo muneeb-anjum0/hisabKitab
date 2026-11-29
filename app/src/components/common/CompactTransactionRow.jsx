@@ -66,6 +66,9 @@ export function TransactionDetails({ item, funds, categories, paidFromLabel, onC
         `${String(item.activityDate || item.date).slice(0, 10)}T12:00:00`,
       ).toLocaleDateString('en-PK', { dateStyle: 'long' }),
     ],
+    item.type === 'income' &&
+      item.originalAmount !== undefined &&
+      item.originalAmount !== item.amount && ['FULL RECEIPT', money(item.originalAmount)],
     item.type === 'expense' && ['FUND', fund?.name || 'Unknown fund'],
     item.type === 'expense' && category && ['CATEGORY', category.name],
     item.type === 'transfer' && ['FROM', source?.name || 'Unknown fund'],
@@ -88,6 +91,14 @@ export function TransactionDetails({ item, funds, categories, paidFromLabel, onC
           {item.type === 'income' ? '+' : item.type === 'expense' ? '−' : ''}
           {money(Math.abs(item.amount))}
         </b>
+        {item.type === 'income' &&
+          item.originalAmount !== undefined &&
+          item.originalAmount !== item.amount && (
+            <p>
+              This view shows only the selected active-fund portion. Editing or deleting affects the
+              entire receipt and all its allocations, including archived funds.
+            </p>
+          )}
         <dl>
           {rows.map(([label, value]) => (
             <div key={label}>

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../contexts/data';
 import { Button, Field, Modal } from '../components/comic/Comic';
-import { monthlyTotals, portfolioTotals, safeToSpend } from '../lib/calculations';
+import { portfolioTotals, safeToSpend } from '../lib/calculations';
 import { money } from '../lib/currency';
 import { monthKey } from '../lib/dates';
+import { activeMonthlyTotals } from '../lib/ledgerItems';
 
 export default function Dashboard({ onAction }) {
   const data = useData();
@@ -15,8 +16,9 @@ export default function Dashboard({ onAction }) {
     [funds, data.allocations, data.transactions, data.remittances],
   );
   const currentMonth = useMemo(
-    () => monthlyTotals(month, data.transactions, data.remittances),
-    [month, data.transactions, data.remittances],
+    () =>
+      activeMonthlyTotals(month, data.transactions, data.remittances, data.allocations, data.funds),
+    [month, data.transactions, data.remittances, data.allocations, data.funds],
   );
   const available = portfolio.remaining + portfolio.unallocated;
   const limit = data.spendingLimitPercent ?? 70;
@@ -73,8 +75,8 @@ export default function Dashboard({ onAction }) {
         <strong>{money(safeAmount)}</strong>
         <p>
           {currentMonth.received > 0
-            ? `${limit}% of this month’s income, minus spending. Your balance may be higher.`
-            : 'Record income to start this month’s spending plan.'}
+            ? `${limit}% of this month’s active-fund income, minus spending, capped by your available balance. Money carried forward is not new income.`
+            : 'Record income this month to start your plan. Money carried forward is not new income.'}
         </p>
       </section>
 

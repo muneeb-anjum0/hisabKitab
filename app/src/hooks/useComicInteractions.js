@@ -29,7 +29,7 @@ export function useComicTouchFeedback() {
         if (control && replaying.has(control)) replaying.delete(control);
         return;
       }
-      if (control.matches('[data-comic-option]')) {
+      if (control.matches('[data-comic-option], .fund-menu-trigger')) {
         touchedControl = null;
         return;
       }

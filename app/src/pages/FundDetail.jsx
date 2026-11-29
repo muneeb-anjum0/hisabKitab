@@ -93,6 +93,24 @@ export default function FundDetail() {
       <button className="back-link" onClick={() => navigate('/funds')}>
         ← ALL FUNDS
       </button>
+      {fund.archived && (
+        <div className="archived-notice">
+          <strong>ARCHIVED FUND</strong>
+          <span>Its activity is hidden from the main Activity page.</span>
+          {owner && (
+            <Button
+              variant="paper"
+              onClick={() =>
+                data
+                  .updateFund(fund.id, { archived: false })
+                  .catch((error) => data.setToast({ type: 'error', message: error.message }))
+              }
+            >
+              RESTORE FUND
+            </Button>
+          )}
+        </div>
+      )}
       <section className={`fund-detail-hero ${fund.accent}`}>
         <div>
           <span>{fund.type === 'shared' ? 'SHARED FUND' : 'PERSONAL FUND'}</span>
@@ -115,6 +133,7 @@ export default function FundDetail() {
             </span>
           </div>
           <Progress
+            spendingColors
             value={totals.spent}
             max={totals.allocated}
             label={`${money(totals.spent)} spent`}
@@ -207,6 +226,7 @@ export default function FundDetail() {
                 </span>
               </div>
               <Progress
+                spendingColors
                 value={lot.spent}
                 max={lot.originalAmount}
                 label={`${Math.round((lot.remaining / lot.originalAmount) * 100) || 0}% left`}
@@ -222,7 +242,7 @@ export default function FundDetail() {
       <div className="section-heading">
         <div>
           <span className="kicker red">MONEY TRAIL</span>
-          <h2>RECENT EXPENSES</h2>
+          <h2>FUND ACTIVITY</h2>
         </div>
       </div>
       <section className="panel ledger-panel activity-ledger fund-detail-ledger">

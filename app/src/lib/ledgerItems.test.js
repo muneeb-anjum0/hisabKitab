@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { activityItems, recentTransactions, activeFundActivity } from './ledgerItems';
+import {
+  activityItems,
+  recentTransactions,
+  activeFundActivity,
+  activeMonthlyTotals,
+} from './ledgerItems';
 
 const transferPair = [
   {
@@ -73,7 +78,14 @@ it('shows only active fund activity and the active portion of split income', () 
   ];
   const items = activeFundActivity(transactions, income, allocations, funds);
   expect(items.map((item) => item.id).sort()).toEqual(['a', 'remittance-r']);
-  expect(items.find((item) => item.type === 'income').amount).toBe(40);
+  expect(activeMonthlyTotals('2026-11', transactions, income, allocations, funds)).toEqual({
+    received: 40,
+    spent: 10,
+  });
+  expect(items.find((item) => item.type === 'income')).toMatchObject({
+    amount: 40,
+    originalAmount: 100,
+  });
   expect(
     activeFundActivity(
       transactions,

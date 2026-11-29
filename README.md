@@ -11,12 +11,12 @@ The website introduces the app and links to its Android download. The applicatio
 ## What you can do
 
 - See your available balance, this month's income and spending, and add an expense from the home screen.
-- Set a monthly **Safe to Spend** percentage. The estimate is the selected percentage of this month's income minus this month's spending, limited to your available balance. It is a guide and does not lock money.
+- Set a monthly **Safe to Spend** percentage. The estimate uses this month's income and spending in active funds, limited to your available balance; carried-forward money is not new income. It is a guide and does not lock money.
 - Create personal or shared funds, record income and expenses, move money between funds, and review money lots.
 - Let the app create an **All in One Fund** when you add income without choosing a fund. When recording an expense, a single available fund is selected automatically; with several funds, choose one.
 - Browse transactions by month, search and filter them, and view details. Archived funds' entries are hidden from the Transactions screen until restored. Transfers are hidden if either fund is archived; split income shows the portion allocated to active funds.
 - View monthly and per-fund summaries and export Excel workbooks.
-- Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date.
+- Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date; optional Android reminders notify you before an upcoming payment.
 - Work offline; supported changes are cached and queued for synchronization when connectivity returns.
 
 ## Installing and protecting your data

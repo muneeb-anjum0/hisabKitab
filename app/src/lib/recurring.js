@@ -1,10 +1,11 @@
 const pad = (value) => String(value).padStart(2, '0');
-export const occurrenceDate = (year, month, day) => `${year}-${pad(month)}-${pad(day)}`;
+export const occurrenceDate = (year, month, day) =>
+  `${year}-${pad(month)}-${pad(Math.min(day, new Date(year, month, 0).getDate()))}`;
 
 export function dueOccurrences(rule, today, maximum = 12) {
   const start = String(rule.startDate || '').slice(0, 10);
   const day = Number(rule.day);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isInteger(day) || day < 1 || day > 28)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !Number.isInteger(day) || day < 1 || day > 31)
     return [];
   const [startYear, startMonth] = start.split('-').map(Number);
   const [endYear, endMonth] = String(today).slice(0, 7).split('-').map(Number);

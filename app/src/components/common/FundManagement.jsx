@@ -71,9 +71,11 @@ export default function FundManagement({ fund, owner, detail = false, onChoose }
               <button role="menuitem" autoFocus onClick={() => choose('edit')}>
                 EDIT FUND
               </button>
-              <button role="menuitem" onClick={() => choose('archive')}>
-                {fund.archived ? 'RESTORE FUND' : 'ARCHIVE FUND'}
-              </button>
+              {!fund.archived && (
+                <button role="menuitem" onClick={() => choose('archive')}>
+                  ARCHIVE FUND
+                </button>
+              )}
               <button role="menuitem" onClick={() => choose('delete')}>
                 DELETE FUND
               </button>

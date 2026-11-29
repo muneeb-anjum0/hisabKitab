@@ -607,3 +607,542 @@ html[data-theme='dark'] .recurring-settings > p {
   margin: 0 0 18px;
   font: 500 12px/1.5 var(--utility);
 }
+
+/* Floating navigation keeps the comic accent in a quieter pill. */
+@media (max-width: 800px) {
+  .mobile-nav,
+  .capacitor-native .mobile-nav,
+  html[data-theme='dark'] .mobile-nav,
+  html[data-theme='dark'].capacitor-native .mobile-nav {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    height: 64px;
+    min-height: 64px;
+    padding: 4px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    border: 2px solid #55504a;
+    border-radius: 34px !important;
+    background: #151515 !important;
+    box-shadow: 0 4px 0 #0006 !important;
+  }
+  .mobile-nav > span {
+    height: 52px;
+  }
+  .mobile-nav a,
+  .mobile-nav a.active {
+    height: 52px;
+    min-height: 52px;
+    grid-template-rows: 26px 12px;
+    border-radius: 26px !important;
+    gap: 2px;
+  }
+  .mobile-nav a.active {
+    background: #ffffff1a !important;
+  }
+  .mobile-nav a i {
+    width: 26px;
+    height: 26px;
+    font-size: 20px;
+  }
+  .mobile-nav a small {
+    font-size: 10px;
+  }
+  .mobile-nav .mobile-add {
+    position: static;
+    width: 46px;
+    height: 46px;
+    justify-self: center;
+    margin: 0;
+    border: 2px solid #f4f0e8;
+    border-radius: 50%;
+    background: #e54c35;
+    color: #fff;
+    box-shadow: 2px 2px 0 #000;
+    transform: none;
+    font: 900 30px/1 var(--display);
+  }
+  .mobile-nav .mobile-add:active {
+    transform: scale(0.93);
+  }
+  .content,
+  .capacitor-native .content {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 800px) {
+  .mobile-nav,
+  .capacitor-native .mobile-nav,
+  html[data-theme='dark'] .mobile-nav,
+  html[data-theme='dark'].capacitor-native .mobile-nav {
+    background: #000 !important;
+    border: 2px solid #f4f0e8;
+    box-shadow:
+      0 0 0 2px #12110f,
+      0 4px 0 2px #e54c35 !important;
+  }
+  .mobile-nav .mobile-add {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    line-height: 1;
+  }
+  .mobile-nav a.comic-touching {
+    border-radius: 50% !important;
+    background: #ffffff24 !important;
+    animation-name: nav-round-tap !important;
+  }
+}
+@keyframes nav-round-tap {
+  50% {
+    scale: 0.92;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@media (max-width: 800px) {
+  .mobile-nav .mobile-add {
+    width: 52px;
+    height: 52px;
+    border: 4px solid #12110f;
+    border-radius: 0;
+    background: #e54c35;
+    transform: rotate(-4deg);
+  }
+  .mobile-nav .mobile-add span {
+    transform: none;
+  }
+  .mobile-nav .mobile-add:active {
+    transform: rotate(2deg) scale(0.92);
+  }
+}
+
+.recurring-list li {
+  display: block;
+}
+.recurring-list li > span {
+  display: block;
+  margin-bottom: 10px;
+}
+.recurring-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.recurring-actions button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 2px;
+  font: 800 11px/1.1 var(--display);
+}
+.recurring-actions button:nth-child(1) {
+  background: #f4d431;
+  color: #12110f;
+}
+.recurring-actions button:nth-child(2) {
+  background: #dceafb;
+  color: #143d70;
+}
+.recurring-actions button:nth-child(3) {
+  background: #e4e1d9;
+  color: #12110f;
+}
+.recurring-actions button:nth-child(4) {
+  background: #e54c35;
+  color: #fff;
+}
+.recurring-create[open] > form {
+  animation: recurring-open 220ms ease-out;
+  transform-origin: top;
+}
+@keyframes recurring-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.recurring-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 260px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recurring-create[open] > form {
+    animation: none;
+  }
+}
+
+.recurring-actions {
+  max-width: 210px;
+  gap: 7px;
+}
+.recurring-actions button {
+  min-height: 32px;
+  padding: 4px 3px;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.recurring-actions button:nth-child(3) {
+  background: #e54c35;
+  color: #fff;
+}
+html[data-theme='dark'] .recurring-actions button {
+  border-color: #eeeae2;
+  box-shadow: 2px 2px 0 #777;
+}
+.quick-grid button.quick-income {
+  background: #eaf7ef;
+}
+.quick-grid button.quick-fund {
+  background: #f2ecfa;
+}
+.quick-grid button.quick-expense {
+  background: #faece9;
+}
+.quick-grid button.quick-transfer {
+  background: #ebf2fc;
+}
+html[data-theme='dark'] .quick-grid button.quick-income {
+  background: #1b3829;
+  box-shadow: 3px 3px 0 var(--green);
+}
+html[data-theme='dark'] .quick-grid button.quick-fund {
+  background: #30283b;
+  box-shadow: 3px 3px 0 var(--purple);
+}
+html[data-theme='dark'] .quick-grid button.quick-expense {
+  background: #3b2523;
+  box-shadow: 3px 3px 0 var(--red);
+}
+html[data-theme='dark'] .quick-grid button.quick-transfer {
+  background: #1b3048;
+  box-shadow: 3px 3px 0 var(--blue);
+}
+
+.recurring-list li:first-child {
+  border-top: 1px dashed #999;
+}
+.recurring-actions button {
+  min-height: 26px;
+  padding: 3px 4px;
+}
+.recurring-actions button:first-child {
+  background: #cfe1fb;
+  color: #153d70;
+}
+.recurring-actions button.recurring-active {
+  background: #75d29a;
+  color: #102b1c;
+}
+.recurring-actions button.recurring-paused {
+  background: #f4d431;
+  color: #12110f;
+}
+
+/* Clear, reachable controls and consistent color in both appearances. */
+@media (max-width: 800px) {
+  .content,
+  .capacitor-native .content {
+    padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+  }
+  .auth-signup .auth-art {
+    margin-bottom: 12px;
+  }
+  .auth-signup .auth-art h1 {
+    font-size: clamp(24px, 7vw, 36px);
+  }
+  .auth-signup .auth-form .field {
+    margin-bottom: 10px;
+  }
+  .recurring-create form {
+    padding: 12px;
+  }
+  .recurring-create form .field,
+  .recurring-create form .comic-select {
+    margin-bottom: 10px;
+  }
+  .recap-page .summary-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .recap-page .summary-tools .comic-select {
+    min-width: min(100%, 200px);
+    flex: 1 1 200px;
+  }
+  .recap-page .summary-tools .comic-select > button {
+    padding-right: 38px;
+  }
+  .modal .modal-heading {
+    position: sticky;
+    top: -1px;
+    z-index: 3;
+    background: #fffdf8;
+  }
+}
+.activity-entry-menu > summary {
+  min-width: 44px;
+  min-height: 44px;
+}
+.activity-entry-menu button {
+  min-height: 44px;
+}
+.activity-ledger .empty {
+  padding: 24px 16px;
+}
+.activity-ledger .empty-burst {
+  display: none;
+}
+.visually-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.backup-file-name {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 8px 0;
+}
+.automatic-fund-note,
+.income-edit-notice,
+.recurring-fund-hint {
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
+  line-height: 1.4;
+}
+.automatic-fund-hint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.archived-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+  padding: 12px;
+  border: 2px solid var(--ink);
+}
+.archived-notice span {
+  flex: 1 1 180px;
+}
+.restore-fund-inline {
+  position: relative;
+  margin: 0 12px 12px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  background: #ffdf39;
+  color: #111;
+  font: 800 14px var(--display);
+  cursor: pointer;
+}
+.fund-detail-hero .progress,
+.money-lot .progress {
+  background: #e2dfd8;
+}
+html[data-theme='dark'] .fund-detail-hero .progress,
+html[data-theme='dark'] .money-lot .progress {
+  background: #333;
+}
+html[data-theme='dark'] .detail-actions-toggle {
+  background: #14281e;
+  color: #f5f3ec;
+  border-color: #a4c2ae;
+}
+html[data-theme='dark'] .detail-actions-toggle b {
+  color: #d1e7d8;
+}
+html[data-theme='dark'] .fund-header-controls button {
+  background: #202326;
+  color: #f5f3ec;
+  border: 2px solid #a4c2ae;
+}
+html[data-theme='dark'] .fund-header-controls button:nth-child(2) {
+  background: #d6b52c;
+  color: #111;
+}
+html[data-theme='dark'] .fund-header-controls button:nth-child(3) {
+  background: #d94b3b;
+  color: #111;
+}
+html[data-theme='dark'] .modal .modal-heading {
+  background: #101010;
+}
+html[data-theme='dark']
+  :is(.automatic-fund-note, .income-edit-notice, .recurring-fund-hint, .archived-notice) {
+  background: #151a17;
+  color: #f5f3ec;
+}
+
+/* Readability for long names, unavailable controls and form feedback. */
+.comic-select > button {
+  gap: 12px;
+}
+.comic-select-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.comic-select > button > b {
+  flex: none;
+}
+.comic-options button {
+  min-height: 44px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.comic-options button > b {
+  flex: none;
+}
+:where(.field input, .field textarea, .comic-select > button, .comic-options button) {
+  line-height: 1.35;
+}
+:where(.form-error, .error-banner, .field-error) {
+  overflow-wrap: anywhere;
+}
+.ink-button:disabled,
+.comic-select > button:disabled {
+  opacity: 1;
+  background: #e0ddd6;
+  border-color: #817b72;
+  color: #504b44;
+  box-shadow: none;
+}
+html[data-theme='dark'] .ink-button:disabled,
+html[data-theme='dark'] .comic-select > button:disabled {
+  opacity: 1;
+  background: #292929;
+  color: #bbb6ad;
+  border-color: #8f8b83;
+  box-shadow: none;
+}
+html[data-theme='dark'] :is(.form-error, .error-banner) {
+  background: #81291f;
+  color: #fff;
+  border-color: #f1b0a7;
+}
+html[data-theme='dark'] .field-error {
+  color: #ffb1a7;
+}
+html[data-theme='dark'] .comic-options button {
+  color: #f5f3ec;
+}
+html[data-theme='dark'] .comic-calendar header button {
+  color: #f5f3ec;
+}
+html[data-theme='dark'] .money-lot-breakdown > span,
+html[data-theme='dark'] .money-lot header b {
+  color: #bbb6ad;
+}
+@media (max-width: 800px) {
+  .activity-entry {
+    min-width: 0;
+  }
+  .activity-entry-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .activity-entry-end {
+    flex: 0 0 auto;
+  }
+  .fund-clean-title > div,
+  .recurring-list li > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .recurring-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .recap-page .summary-tools .comic-select > button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 800px) {
+  .content.content-home,
+  .capacitor-native .content.content-home {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Keep the archive count legible and fund cards stationary on touch. */
+html[data-theme='dark'] .archive-toggle small {
+  background: var(--yellow);
+  color: #111;
+  border-color: #111;
+}
+@media (hover: none) {
+  .fund-clean-card.fund-strip:hover {
+    transform: none;
+  }
+}
+
+/* Wide controls stay inside their borders during touch feedback. */
+.fund-clean-card.fund-strip:hover {
+  transform: none;
+}
+@media (max-width: 800px) {
+  :is(
+    .fund-strip-link,
+    .archive-toggle,
+    .detail-actions-toggle,
+    .category-settings summary,
+    .recurring-link,
+    .recurring-create > summary,
+    .filter-toggle,
+    .daily-add-transaction,
+    .activity-entry-copy,
+    .quick-grid button,
+    .fund-menu button,
+    .fund-header-controls button,
+    .modal form > .ink-button
+  ).comic-touching {
+    animation-name: contained-control-tap !important;
+    transform-origin: center;
+  }
+  :is(
+    .fund-strip-link,
+    .archive-toggle,
+    .detail-actions-toggle,
+    .category-settings summary,
+    .recurring-link,
+    .recurring-create > summary,
+    .filter-toggle,
+    .daily-add-transaction,
+    .activity-entry-copy,
+    .quick-grid button,
+    .fund-menu button,
+    .fund-header-controls button,
+    .modal form > .ink-button
+  ):active,
+  .detail-actions.open .detail-actions-toggle {
+    transform: none !important;
+  }
+}
+@keyframes contained-control-tap {
+  50% {
+    scale: 0.99;
+    filter: brightness(0.95);
+  }
+  100% {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-touching {
+    animation: none !important;
+  }
+}
