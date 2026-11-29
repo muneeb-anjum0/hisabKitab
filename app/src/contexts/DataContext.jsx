@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "./auth";
-import { DataContext } from "./data";
-import * as api from "../services/dataService";
-import { fundDeletionAssessment, patchFund } from "../lib/calculations";
-import { readLedgerCacheEntry, writeLedgerCache } from "../lib/ledgerCache";
-import { localISO } from "../lib/dates";
-import {
-  applyThemePreference,
-  readThemePreference,
-} from "../lib/themePreference";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from './auth';
+import { DataContext } from './data';
+import * as api from '../services/dataService';
+import { fundDeletionAssessment, patchFund } from '../lib/calculations';
+import { readLedgerCacheEntry, writeLedgerCache } from '../lib/ledgerCache';
+import { localISO } from '../lib/dates';
+import { applyThemePreference, readThemePreference } from '../lib/themePreference';
 
 const EMPTY_DATA = {
   funds: [],
@@ -22,10 +19,10 @@ const EMPTY_DATA = {
   darkMode: false,
 };
 const SYSTEM_CATEGORIES = [
-  ["food", "Food", "●"],
-  ["transport", "Transport", "➜"],
-  ["bills", "Bills", "⚡"],
-  ["other", "Other", "◆"],
+  ['food', 'Food', '●'],
+  ['transport', 'Transport', '➜'],
+  ['bills', 'Bills', '⚡'],
+  ['other', 'Other', '◆'],
 ].map(([id, name, symbol]) => ({ id, name, symbol, system: true }));
 const NATIVE_REFRESH_TTL = 3 * 60 * 1000;
 const upsert = (items, item, prepend = false) => {
@@ -45,7 +42,7 @@ function withTimeout(operation) {
         () =>
           reject(
             new Error(
-              "Firestore did not respond. Confirm that the database exists and its rules are deployed.",
+              'Firestore did not respond. Confirm that the database exists and its rules are deployed.',
             ),
           ),
         12000,
@@ -59,14 +56,14 @@ export function DataProvider({ children }) {
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(false);
   const [loadedUserId, setLoadedUserId] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const loadedUserIdRef = useRef(null);
   const reorderQueue = useRef(Promise.resolve());
   const reorderVersion = useRef(0);
   const refreshInFlight = useRef(null);
   const remoteSyncedAt = useRef(0);
-  const lastRecurringCheck = useRef("");
+  const lastRecurringCheck = useRef('');
 
   const refresh = useCallback(
     async (options = {}) => {
@@ -77,7 +74,7 @@ export function DataProvider({ children }) {
         setLoadedUserId(null);
         loadedUserIdRef.current = null;
         remoteSyncedAt.current = 0;
-        lastRecurringCheck.current = "";
+        lastRecurringCheck.current = '';
         return;
       }
       const cacheEntry = readLedgerCacheEntry(user.uid);
@@ -116,10 +113,7 @@ export function DataProvider({ children }) {
       try {
         let freshData = await request;
         const today = localISO();
-        if (
-          lastRecurringCheck.current !== today &&
-          freshData.recurringRules?.length
-        ) {
+        if (lastRecurringCheck.current !== today && freshData.recurringRules?.length) {
           lastRecurringCheck.current = today;
           try {
             const created = await api.processDueRecurring(
@@ -129,23 +123,20 @@ export function DataProvider({ children }) {
             );
             if (created) freshData = await api.loadUserData(user.uid);
           } catch (recurringError) {
-            console.error(
-              "Recurring entries could not be recorded:",
-              recurringError,
-            );
+            console.error('Recurring entries could not be recorded:', recurringError);
             setToast({
-              type: "error",
-              message: "RECURRING ENTRIES NEED ATTENTION.",
+              type: 'error',
+              message: 'RECURRING ENTRIES NEED ATTENTION.',
             });
           }
         }
         remoteSyncedAt.current = Date.now();
         setData(freshData);
         writeLedgerCache(user.uid, freshData, remoteSyncedAt.current);
-        setError("");
+        setError('');
       } catch (loadError) {
         console.error(loadError);
-        setError(loadError.message || "Could not load your ledger.");
+        setError(loadError.message || 'Could not load your ledger.');
       } finally {
         if (refreshInFlight.current === request) refreshInFlight.current = null;
         setLoadedUserId(user.uid);
@@ -162,15 +153,12 @@ export function DataProvider({ children }) {
   }, [refresh]);
   useEffect(() => {
     if (!user || loadedUserId !== user.uid) return;
-    applyThemePreference(
-      user.uid,
-      data.darkMode ?? readThemePreference(user.uid),
-    );
+    applyThemePreference(user.uid, data.darkMode ?? readThemePreference(user.uid));
   }, [data.darkMode, loadedUserId, user]);
   useEffect(() => {
     if (!user || loadedUserId !== user.uid) return undefined;
     const save = () => writeLedgerCache(user.uid, data, remoteSyncedAt.current);
-    if ("requestIdleCallback" in window) {
+    if ('requestIdleCallback' in window) {
       const task = window.requestIdleCallback(save, { timeout: 1000 });
       return () => window.cancelIdleCallback(task);
     }
@@ -187,28 +175,28 @@ export function DataProvider({ children }) {
     };
     const syncError = (event) => {
       setToast({
-        type: "error",
-        message: event.detail?.message || "A QUEUED CHANGE NEEDS ATTENTION.",
+        type: 'error',
+        message: event.detail?.message || 'A QUEUED CHANGE NEEDS ATTENTION.',
       });
     };
-    window.addEventListener("online", reconnect);
-    window.addEventListener("hk-sync-error", syncError);
+    window.addEventListener('online', reconnect);
+    window.addEventListener('hk-sync-error', syncError);
     return () => {
-      window.removeEventListener("online", reconnect);
-      window.removeEventListener("hk-sync-error", syncError);
+      window.removeEventListener('online', reconnect);
+      window.removeEventListener('hk-sync-error', syncError);
     };
   }, [refresh]);
   useEffect(() => {
     if (!window.Capacitor?.isNativePlatform?.()) return undefined;
     const resume = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === 'visible') void refresh();
     };
-    document.addEventListener("visibilitychange", resume);
-    return () => document.removeEventListener("visibilitychange", resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
   }, [refresh]);
   useEffect(() => {
     if (!user || loadedUserId !== user.uid) return;
-    void import("../lib/reminders").then(({ syncRecurringReminders }) =>
+    void import('../lib/reminders').then(({ syncRecurringReminders }) =>
       syncRecurringReminders(data.recurringRules || []).catch(console.warn),
     );
   }, [data.recurringRules, loadedUserId, user]);
@@ -219,19 +207,19 @@ export function DataProvider({ children }) {
   }, [toast]);
 
   const write = async (operation, apply, message) => {
-    setError("");
+    setError('');
     try {
       const result = await operation();
       setData((current) => apply(current, result));
       setToast({
-        type: "success",
-        message: navigator.onLine ? message : "SAVED OFFLINE. QUEUED FOR SYNC.",
+        type: 'success',
+        message: navigator.onLine ? message : 'SAVED OFFLINE. QUEUED FOR SYNC.',
       });
       return result;
     } catch (writeError) {
       console.error(writeError);
       setToast({
-        type: "error",
+        type: 'error',
         message: writeError.message || "COULDN'T SAVE THAT.",
       });
       throw writeError;
@@ -239,9 +227,7 @@ export function DataProvider({ children }) {
   };
 
   const categories = useMemo(() => {
-    const customIds = new Set(
-      data.categories.map((item) => item.systemId || item.id),
-    );
+    const customIds = new Set(data.categories.map((item) => item.systemId || item.id));
     return [
       ...SYSTEM_CATEGORIES.filter((item) => !customIds.has(item.id)),
       ...data.categories.filter((item) => !item.hidden),
@@ -260,13 +246,13 @@ export function DataProvider({ children }) {
       write(
         () => api.updateSpendingLimit(user.uid, percent),
         (current, result) => ({ ...current, spendingLimitPercent: result }),
-        "SPENDING PLAN SAVED.",
+        'SPENDING PLAN SAVED.',
       ),
     updateDarkMode: (enabled) =>
       write(
         () => api.updateDarkMode(user.uid, enabled),
         (current, result) => ({ ...current, darkMode: result }),
-        "APPEARANCE SAVED.",
+        'APPEARANCE SAVED.',
       ),
     createFund: (values) => {
       const sortOrder =
@@ -274,9 +260,7 @@ export function DataProvider({ children }) {
           -1,
           ...data.funds
             .filter((fund) => !fund.archived)
-            .map((fund) =>
-              Number.isFinite(fund.sortOrder) ? fund.sortOrder : -1,
-            ),
+            .map((fund) => (Number.isFinite(fund.sortOrder) ? fund.sortOrder : -1)),
         ) + 1;
       const orderedValues = { ...values, sortOrder };
       return write(
@@ -286,7 +270,7 @@ export function DataProvider({ children }) {
           funds: upsert(current.funds, result.fund),
           memberships: upsert(current.memberships, result.membership),
         }),
-        "NEW FUND. STAMPED IN.",
+        'NEW FUND. STAMPED IN.',
       );
     },
     updateFund: (id, values) =>
@@ -296,13 +280,11 @@ export function DataProvider({ children }) {
           ...current,
           funds: patchFund(current.funds, id, result),
         }),
-        "CHANGES SAVED.",
+        'CHANGES SAVED.',
       ),
     reorderFunds: async (ids) => {
       const previousFunds = data.funds;
-      const previousOrders = new Map(
-        previousFunds.map((fund) => [fund.id, fund.sortOrder]),
-      );
+      const previousOrders = new Map(previousFunds.map((fund) => [fund.id, fund.sortOrder]));
       const version = ++reorderVersion.current;
       const applyOrder = (funds) =>
         funds.map((fund) => {
@@ -311,13 +293,11 @@ export function DataProvider({ children }) {
         });
       setData((current) => ({ ...current, funds: applyOrder(current.funds) }));
       try {
-        const save = reorderQueue.current.then(() =>
-          api.reorderFunds(ids, previousFunds),
-        );
+        const save = reorderQueue.current.then(() => api.reorderFunds(ids, previousFunds));
         reorderQueue.current = save.catch(() => {});
         await save;
         if (version === reorderVersion.current)
-          setToast({ type: "success", message: "FUND ORDER SAVED." });
+          setToast({ type: 'success', message: 'FUND ORDER SAVED.' });
       } catch (writeError) {
         console.error(writeError);
         if (version === reorderVersion.current) {
@@ -330,9 +310,8 @@ export function DataProvider({ children }) {
             ),
           }));
           setToast({
-            type: "error",
-            message:
-              "COULDN'T SAVE FUND ORDER. YOUR PREVIOUS ORDER WAS RESTORED.",
+            type: 'error',
+            message: "COULDN'T SAVE FUND ORDER. YOUR PREVIOUS ORDER WAS RESTORED.",
           });
         }
         throw writeError;
@@ -340,9 +319,7 @@ export function DataProvider({ children }) {
     },
     removeFund: (id) => {
       if (!fundDeletionAssessment(id, data).empty)
-        return Promise.reject(
-          new Error("This Fund has history. Archive it instead."),
-        );
+        return Promise.reject(new Error('This Fund has history. Archive it instead.'));
       return write(
         () => api.removeEmptyFund(id, user.uid),
         (current) => ({
@@ -350,7 +327,7 @@ export function DataProvider({ children }) {
           funds: current.funds.filter((item) => item.id !== id),
           memberships: current.memberships.filter((item) => item.fundId !== id),
         }),
-        "EMPTY FUND DELETED.",
+        'EMPTY FUND DELETED.',
       );
     },
     addTransaction: (values) =>
@@ -360,7 +337,7 @@ export function DataProvider({ children }) {
           ...current,
           transactions: upsert(current.transactions, result, true),
         }),
-        "SPENT. SAVED.",
+        'SPENT. SAVED.',
       ),
     updateTransaction: (id, values) =>
       write(
@@ -371,7 +348,7 @@ export function DataProvider({ children }) {
             item.id === id ? { ...item, ...result } : item,
           ),
         }),
-        "CHANGES SAVED.",
+        'CHANGES SAVED.',
       ),
     removeTransaction: (id) =>
       write(
@@ -380,7 +357,7 @@ export function DataProvider({ children }) {
           ...current,
           transactions: current.transactions.filter((item) => item.id !== id),
         }),
-        "EXPENSE DELETED.",
+        'EXPENSE DELETED.',
       ),
     removeTransfer: (transaction) =>
       write(
@@ -390,13 +367,11 @@ export function DataProvider({ children }) {
           return {
             ...current,
             transactions: current.transactions.filter(
-              (item) =>
-                !ids.has(item.id) &&
-                (!result.linkId || item.linkId !== result.linkId),
+              (item) => !ids.has(item.id) && (!result.linkId || item.linkId !== result.linkId),
             ),
           };
         },
-        "TRANSFER REVERSED. BOTH SIDES AND ITS MONEY LOT ARE GONE.",
+        'TRANSFER REVERSED. BOTH SIDES AND ITS MONEY LOT ARE GONE.',
       ),
     createRemittance: (values, allocations) =>
       write(
@@ -406,12 +381,10 @@ export function DataProvider({ children }) {
           remittances: upsert(current.remittances, result.remittance, true),
           allocations: upsertMany(current.allocations, result.allocations),
         }),
-        "KA-CHING. MONEY ADDED.",
+        'KA-CHING. MONEY ADDED.',
       ),
     updateRemittance: (id, values, allocations) => {
-      const existing = data.allocations.filter(
-        (item) => item.remittanceId === id,
-      );
+      const existing = data.allocations.filter((item) => item.remittanceId === id);
       return write(
         () => api.updateRemittance(id, values, allocations, existing),
         (current, result) => ({
@@ -424,23 +397,19 @@ export function DataProvider({ children }) {
             ...result.allocations,
           ],
         }),
-        "MONEY RECEIPT UPDATED.",
+        'MONEY RECEIPT UPDATED.',
       );
     },
     removeRemittance: (id) => {
-      const linked = data.allocations.filter(
-        (item) => item.remittanceId === id,
-      );
+      const linked = data.allocations.filter((item) => item.remittanceId === id);
       return write(
         () => api.removeRemittance(id, linked),
         (current) => ({
           ...current,
           remittances: current.remittances.filter((item) => item.id !== id),
-          allocations: current.allocations.filter(
-            (item) => item.remittanceId !== id,
-          ),
+          allocations: current.allocations.filter((item) => item.remittanceId !== id),
         }),
-        "MONEY AND FUND ALLOCATION DELETED.",
+        'MONEY AND FUND ALLOCATION DELETED.',
       );
     },
     createTransfer: (values) =>
@@ -460,16 +429,14 @@ export function DataProvider({ children }) {
           ...current,
           transactions: upsertMany(current.transactions, result, true),
         }),
-        "TRANSFER COMPLETE.",
+        'TRANSFER COMPLETE.',
       ),
     allocate: (values) => {
-      const remittance = data.remittances.find(
-        (item) => item.id === values.remittanceId,
-      );
+      const remittance = data.remittances.find((item) => item.id === values.remittanceId);
       const enriched = {
         ...values,
-        source: remittance?.sender || "Money received",
-        receivedAt: remittance?.receivedAt || "",
+        source: remittance?.sender || 'Money received',
+        receivedAt: remittance?.receivedAt || '',
       };
       return write(
         () => api.addAllocation(enriched),
@@ -477,7 +444,7 @@ export function DataProvider({ children }) {
           ...current,
           allocations: upsert(current.allocations, result),
         }),
-        "MONEY LOT CREATED.",
+        'MONEY LOT CREATED.',
       );
     },
     addCategory: (name) =>
@@ -487,7 +454,7 @@ export function DataProvider({ children }) {
           ...current,
           categories: upsert(current.categories, result),
         }),
-        "CATEGORY ADDED.",
+        'CATEGORY ADDED.',
       ),
     removeCategory: (category) =>
       write(
@@ -495,13 +462,10 @@ export function DataProvider({ children }) {
         (current, hidden) => ({
           ...current,
           categories: hidden
-            ? [
-                ...current.categories.filter((item) => item.id !== category.id),
-                hidden,
-              ]
+            ? [...current.categories.filter((item) => item.id !== category.id), hidden]
             : current.categories.filter((item) => item.id !== category.id),
         }),
-        "CATEGORY DELETED.",
+        'CATEGORY DELETED.',
       ),
     createRecurringRule: async (values) => {
       const result = await api.createRecurringRule(user.uid, values);
@@ -509,7 +473,7 @@ export function DataProvider({ children }) {
         ...current,
         recurringRules: [...(current.recurringRules || []), result],
       }));
-      lastRecurringCheck.current = "";
+      lastRecurringCheck.current = '';
       await refresh({ forceServer: true });
     },
     updateRecurringRule: async (id, values) => {
@@ -521,7 +485,7 @@ export function DataProvider({ children }) {
         ),
       }));
       if (values.active) {
-        lastRecurringCheck.current = "";
+        lastRecurringCheck.current = '';
         await refresh({ forceServer: true });
       }
     },
@@ -535,15 +499,13 @@ export function DataProvider({ children }) {
     addMember: async (fundId, email, role) => {
       await api.addMember(fundId, email, role);
       await refresh({ forceServer: true });
-      setToast({ type: "success", message: "MEMBER ADDED." });
+      setToast({ type: 'success', message: 'MEMBER ADDED.' });
     },
     updateMember: async (id, role) => {
       await api.updateMember(id, role);
       setData((current) => ({
         ...current,
-        memberships: current.memberships.map((item) =>
-          item.id === id ? { ...item, role } : item,
-        ),
+        memberships: current.memberships.map((item) => (item.id === id ? { ...item, role } : item)),
       }));
     },
     removeMember: async (id) => {

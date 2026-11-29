@@ -1,32 +1,27 @@
-import { useRef, useState } from "react";
-import { useAuth } from "../contexts/auth";
-import { useData } from "../contexts/data";
-import { Button, Modal } from "../components/comic/Comic";
-import {
-  exportAccountBackup,
-  restoreAccountBackup,
-} from "../services/dataService";
-import { parseAccountBackup } from "../lib/accountBackup";
-import { exportJsonFile } from "../lib/fileExport";
-import RecurringSettings from "../components/common/RecurringSettings";
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../contexts/auth';
+import { useData } from '../contexts/data';
+import { Button, Modal } from '../components/comic/Comic';
+import { exportAccountBackup, restoreAccountBackup } from '../services/dataService';
+import { parseAccountBackup } from '../lib/accountBackup';
+import { exportJsonFile } from '../lib/fileExport';
 
 export default function Profile() {
   const auth = useAuth();
   const data = useData();
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState('');
   const [deletingCategory, setDeletingCategory] = useState(null);
   const [backupBusy, setBackupBusy] = useState(false);
-  const [backupError, setBackupError] = useState("");
+  const [backupError, setBackupError] = useState('');
   const [restoreFile, setRestoreFile] = useState(null);
   const restoreInput = useRef(null);
   const firstName =
-    auth.user?.displayName?.trim().split(/\s+/)[0] ||
-    auth.user?.email?.split("@")[0] ||
-    "Friend";
-  const emailName = auth.user?.email?.split("@")[0] || "";
+    auth.user?.displayName?.trim().split(/\s+/)[0] || auth.user?.email?.split('@')[0] || 'Friend';
+  const emailName = auth.user?.email?.split('@')[0] || '';
   const downloadBackup = async () => {
     setBackupBusy(true);
-    setBackupError("");
+    setBackupError('');
     try {
       const backup = await exportAccountBackup(auth.user.uid);
       await exportJsonFile(
@@ -42,16 +37,13 @@ export default function Profile() {
   const restoreBackup = async () => {
     if (!restoreFile) return;
     setBackupBusy(true);
-    setBackupError("");
+    setBackupError('');
     try {
-      const backup = parseAccountBackup(
-        await restoreFile.text(),
-        auth.user.uid,
-      );
+      const backup = parseAccountBackup(await restoreFile.text(), auth.user.uid);
       await restoreAccountBackup(auth.user.uid, backup);
       await data.refresh({ forceServer: true });
       setRestoreFile(null);
-      data.setToast({ type: "success", message: "ACCOUNT RESTORED." });
+      data.setToast({ type: 'success', message: 'ACCOUNT RESTORED.' });
     } catch (error) {
       setBackupError(error.message);
     } finally {
@@ -84,11 +76,9 @@ export default function Profile() {
             role="switch"
             aria-label="Dark mode"
             aria-checked={Boolean(data.darkMode)}
-            onClick={() =>
-              void data.updateDarkMode(!data.darkMode).catch(() => {})
-            }
+            onClick={() => void data.updateDarkMode(!data.darkMode).catch(() => {})}
           >
-            <span>{data.darkMode ? "ON" : "OFF"}</span>
+            <span>{data.darkMode ? 'ON' : 'OFF'}</span>
             <i aria-hidden="true" />
           </button>
         </div>
@@ -100,29 +90,30 @@ export default function Profile() {
             </summary>
             <div className="category-settings-body">
               <p>
-                Start with four. Delete any of them, or add as many useful
-                categories as you need.
+                Start with four. Delete any of them, or add as many useful categories as you need.
               </p>
-              <div className="category-cloud">
-                {data.categories.map((item) => (
-                  <span key={item.id}>
-                    {item.symbol} {item.name}
-                    <button
-                      type="button"
-                      onClick={() => setDeletingCategory(item)}
-                      aria-label={`Delete ${item.name}`}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
+              {data.categories.length > 0 && (
+                <div className="category-cloud">
+                  {data.categories.map((item) => (
+                    <span key={item.id}>
+                      {item.symbol} {item.name}
+                      <button
+                        type="button"
+                        onClick={() => setDeletingCategory(item)}
+                        aria-label={`Delete ${item.name}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
               <form
                 onSubmit={async (event) => {
                   event.preventDefault();
                   if (!category.trim()) return;
                   await data.addCategory(category.trim());
-                  setCategory("");
+                  setCategory('');
                 }}
               >
                 <label className="field">
@@ -146,10 +137,7 @@ export default function Profile() {
               <b>OPEN</b>
             </summary>
             <div className="category-settings-body account-backup">
-              <p>
-                Save a copy of your Funds, income, spending, and recurring
-                entries.
-              </p>
+              <p>Save a copy of your Funds, income, spending, and recurring entries.</p>
               <Button
                 type="button"
                 onClick={downloadBackup}
@@ -158,17 +146,15 @@ export default function Profile() {
                 EXPORT ACCOUNT BACKUP
               </Button>
               <p>
-                Restore a backup from this account into an empty account. If
-                interrupted, use the same file to resume.
+                Restore a backup from this account into an empty account. If interrupted, use the
+                same file to resume.
               </p>
               <input
                 ref={restoreInput}
                 type="file"
                 accept=".json,application/json"
                 aria-label="Choose HisabKitab backup"
-                onChange={(event) =>
-                  setRestoreFile(event.target.files?.[0] || null)
-                }
+                onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
               />
               <Button
                 type="button"
@@ -187,21 +173,16 @@ export default function Profile() {
           </details>
         </div>
         <div className="panel settings">
-          <details className="category-settings profile-accordion">
-            <summary role="button">
-              <span>RECURRING MONEY</span>
-              <b>OPEN</b>
-            </summary>
-            <div className="category-settings-body">
-              <RecurringSettings />
-            </div>
-          </details>
+          <Link className="recurring-link" to="/profile/recurring">
+            <span>RECURRING MONEY</span>
+            <b>OPEN →</b>
+          </Link>
         </div>
         <div className="panel pwa-note web-install-note">
           <b>PUT IT IN YOUR POCKET</b>
           <p>
-            Install HisabKitab from your browser menu for a full-screen
-            application and cached shell.
+            Install HisabKitab from your browser menu for a full-screen application and cached
+            shell.
           </p>
         </div>
       </section>
@@ -209,9 +190,7 @@ export default function Profile() {
         <DeleteCategory
           category={deletingCategory}
           usageCount={
-            data.transactions.filter(
-              (item) => item.categoryId === deletingCategory.id,
-            ).length
+            data.transactions.filter((item) => item.categoryId === deletingCategory.id).length
           }
           onClose={() => setDeletingCategory(null)}
           onDelete={async () => {
@@ -226,21 +205,13 @@ export default function Profile() {
 
 function DeleteCategory({ category, usageCount, onClose, onDelete }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   return (
     <Modal title={`DELETE “${category.name}”?`} onClose={onClose}>
-      <div className="delete-preview">
-        <strong>
-          {category.symbol} {category.name}
-        </strong>
-        <span>
-          {usageCount} existing expense{usageCount === 1 ? "" : "s"} use this
-          category
-        </span>
-      </div>
-      <p>
-        The category will disappear from future choices. Existing ledger entries
-        stay safe and unchanged.
+      <p className="category-delete-copy">
+        Remove {category.symbol} {category.name} from future choices?
+        {usageCount > 0 &&
+          ` Your ${usageCount} existing expense${usageCount === 1 ? '' : 's'} will remain.`}
       </p>
       {error && <p className="form-error">{error}</p>}
       <div className="confirm-actions">
@@ -260,7 +231,7 @@ function DeleteCategory({ category, usageCount, onClose, onDelete }) {
             }
           }}
         >
-          {busy ? "DELETING…" : "DELETE CATEGORY"}
+          {busy ? 'DELETING…' : 'DELETE CATEGORY'}
         </Button>
       </div>
     </Modal>

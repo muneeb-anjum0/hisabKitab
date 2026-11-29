@@ -15,7 +15,7 @@ import {
   moneyLotUsageLabel,
   transferFundIds,
 } from '../lib/calculations';
-import { activityItems } from '../lib/ledgerItems';
+import { activeFundActivity } from '../lib/ledgerItems';
 
 export default function Activity() {
   const data = useData();
@@ -77,10 +77,17 @@ export default function Activity() {
   );
   const items = useMemo(() => {
     const search = deferredSearch.toLowerCase();
-    return activityItems(data.transactions, data.remittances).filter((item) => {
+    return activeFundActivity(
+      data.transactions,
+      data.remittances,
+      data.allocations,
+      data.funds,
+      fundFilter,
+    ).filter((item) => {
       const text = `${item.description || ''} ${item.note || ''}`.toLowerCase();
       return (
         (fundFilter === 'all' ||
+          item.type === 'income' ||
           item.fundId === fundFilter ||
           (item.type === 'transfer' &&
             Object.values(transferFundIds(item)).includes(fundFilter))) &&
@@ -94,6 +101,8 @@ export default function Activity() {
     categoryFilter,
     data.transactions,
     data.remittances,
+    data.allocations,
+    data.funds,
     deferredSearch,
     fundFilter,
     selectedMonth,
@@ -148,7 +157,10 @@ export default function Activity() {
               label="FUND"
               value={filters.fund}
               onChange={(value) => set('fund', value)}
-              options={[['all', 'All Funds'], ...data.funds.map((fund) => [fund.id, fund.name])]}
+              options={[
+                ['all', 'All Funds'],
+                ...data.funds.filter((fund) => !fund.archived).map((fund) => [fund.id, fund.name]),
+              ]}
             />
             <ComicSelect
               label="CATEGORY"

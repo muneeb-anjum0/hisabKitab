@@ -128,7 +128,9 @@ describe('application contracts', () => {
     const service = read('app/src/services/dataService.js');
     const rules = read('firebase/firestore.rules');
     expect(service).toContain('export function removeTransfer(transaction)');
-    expect(service).toMatch(/batch\.delete\(doc\(db, ["']transactions["'], transaction\.counterpartyId\)\)/);
+    expect(service).toMatch(
+      /batch\.delete\(doc\(db, ["']transactions["'], transaction\.counterpartyId\)\)/,
+    );
     expect(rules).toContain('function validTransferDeletion(data, transactionId)');
     expect(rules).toContain('!existsAfter(pairPath)');
   });

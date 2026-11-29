@@ -1,30 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { useData } from "../contexts/data";
-import { Button, Field, Modal } from "../components/comic/Comic";
-import {
-  monthlyTotals,
-  portfolioTotals,
-  safeToSpend,
-} from "../lib/calculations";
-import { money } from "../lib/currency";
-import { monthKey } from "../lib/dates";
+import { useEffect, useMemo, useState } from 'react';
+import { useData } from '../contexts/data';
+import { Button, Field, Modal } from '../components/comic/Comic';
+import { monthlyTotals, portfolioTotals, safeToSpend } from '../lib/calculations';
+import { money } from '../lib/currency';
+import { monthKey } from '../lib/dates';
 
 export default function Dashboard({ onAction }) {
   const data = useData();
   const [month, setMonth] = useState(monthKey);
   const [editingLimit, setEditingLimit] = useState(false);
-  const funds = useMemo(
-    () => data.funds.filter((fund) => !fund.archived),
-    [data.funds],
-  );
+  const funds = useMemo(() => data.funds.filter((fund) => !fund.archived), [data.funds]);
   const portfolio = useMemo(
-    () =>
-      portfolioTotals(
-        funds,
-        data.allocations,
-        data.transactions,
-        data.remittances,
-      ),
+    () => portfolioTotals(funds, data.allocations, data.transactions, data.remittances),
     [funds, data.allocations, data.transactions, data.remittances],
   );
   const currentMonth = useMemo(
@@ -33,19 +20,11 @@ export default function Dashboard({ onAction }) {
   );
   const available = portfolio.remaining + portfolio.unallocated;
   const limit = data.spendingLimitPercent ?? 70;
-  const safeAmount = safeToSpend(
-    currentMonth.received,
-    currentMonth.spent,
-    available,
-    limit,
-  );
-  const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString(
-    "en-PK",
-    {
-      month: "long",
-      year: "numeric",
-    },
-  );
+  const safeAmount = safeToSpend(currentMonth.received, currentMonth.spent, available, limit);
+  const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString('en-PK', {
+    month: 'long',
+    year: 'numeric',
+  });
 
   useEffect(() => {
     const timer = window.setInterval(() => setMonth(monthKey()), 60_000);
@@ -64,13 +43,8 @@ export default function Dashboard({ onAction }) {
         <strong>{money(available)}</strong>
       </section>
 
-      <div className="daily-month-label">
-        {monthLabel.toUpperCase()} · THIS MONTH
-      </div>
-      <section
-        className="daily-month-stats"
-        aria-label="Monthly income and expenses"
-      >
+      <div className="daily-month-label">{monthLabel.toUpperCase()} · THIS MONTH</div>
+      <section className="daily-month-stats" aria-label="Monthly income and expenses">
         <div className="daily-stat daily-income">
           <span>MONEY IN</span>
           <strong>{money(currentMonth.received)}</strong>
@@ -81,10 +55,7 @@ export default function Dashboard({ onAction }) {
         </div>
       </section>
 
-      <Button
-        className="daily-add-transaction"
-        onClick={() => onAction("expense")}
-      >
+      <Button className="daily-add-transaction" onClick={() => onAction('expense')}>
         <span aria-hidden="true">＋</span> ADD TRANSACTION
       </Button>
 
@@ -103,7 +74,7 @@ export default function Dashboard({ onAction }) {
         <p>
           {currentMonth.received > 0
             ? `${limit}% of this month’s income, minus spending. Your balance may be higher.`
-            : "Record income to start this month’s spending plan."}
+            : 'Record income to start this month’s spending plan.'}
         </p>
       </section>
 
@@ -124,7 +95,7 @@ export default function Dashboard({ onAction }) {
 function SpendingLimitEditor({ value, onClose, onSave }) {
   const [percent, setPercent] = useState(value);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   return (
     <Modal title="MONTHLY SPENDING PLAN" onClose={onClose}>
       <form
@@ -132,7 +103,7 @@ function SpendingLimitEditor({ value, onClose, onSave }) {
           event.preventDefault();
           if (busy) return;
           setBusy(true);
-          setError("");
+          setError('');
           try {
             await onSave(percent);
           } catch (saveError) {
@@ -142,8 +113,8 @@ function SpendingLimitEditor({ value, onClose, onSave }) {
         }}
       >
         <p>
-          Choose the most you want to spend from each month’s income. This does
-          not move or lock your money.
+          Choose the most you want to spend from each month’s income. This does not move or lock
+          your money.
         </p>
         <Field label="MAXIMUM TO SPEND (%)">
           <input
@@ -163,7 +134,7 @@ function SpendingLimitEditor({ value, onClose, onSave }) {
           </p>
         )}
         <Button disabled={busy || Number(percent) < 1 || Number(percent) > 100}>
-          {busy ? "SAVING…" : "SAVE PLAN"}
+          {busy ? 'SAVING…' : 'SAVE PLAN'}
         </Button>
       </form>
     </Modal>
