@@ -36,7 +36,7 @@ export default function CompactTransactionRow({ item, funds, onOpen, onEdit, onD
         {(onEdit || onDelete) && (
           <details className="activity-entry-menu">
             <summary aria-label={`Actions for ${title}`} title="Actions">
-              ···
+              <span aria-hidden="true">···</span>
             </summary>
             <div>
               {onEdit && <button onClick={onEdit}>Edit</button>}

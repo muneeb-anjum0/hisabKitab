@@ -64,6 +64,8 @@ export function DataProvider({ children }) {
   const refreshInFlight = useRef(null);
   const remoteSyncedAt = useRef(0);
   const lastRecurringCheck = useRef('');
+  const importingNayaPay = useRef(false);
+  const nayaPayErrorShownAt = useRef(0);
 
   const refresh = useCallback(
     async (options = {}) => {
@@ -201,6 +203,75 @@ export function DataProvider({ children }) {
       syncRecurringReminders(data.recurringRules || []).catch(console.warn),
     );
   }, [data.recurringRules, loadedUserId, user]);
+  useEffect(() => {
+    if (!user || loadedUserId !== user.uid || !window.Capacitor?.isNativePlatform?.())
+      return undefined;
+    let cancelled = false;
+    const process = async () => {
+      if (
+        cancelled ||
+        importingNayaPay.current ||
+        !navigator.onLine ||
+        document.visibilityState !== 'visible'
+      )
+        return;
+      importingNayaPay.current = true;
+      try {
+        const { NayaPayImport, importNayaPayEntry } = await import('../lib/nayapayImport');
+        const status = await NayaPayImport.status();
+        if (status.enabled && status.owner !== user.uid) await NayaPayImport.disable();
+        const { entries } = await NayaPayImport.pending({ owner: user.uid });
+        let processed = false;
+        for (const entry of entries) {
+          if (cancelled) break;
+          const allowed =
+            data.funds.some((fund) => fund.id === entry.fundId && !fund.archived) &&
+            data.memberships.some(
+              (membership) =>
+                membership.userId === user.uid &&
+                membership.fundId === entry.fundId &&
+                ['owner', 'editor'].includes(membership.role),
+            );
+          if (!allowed) {
+            setToast({ type: 'error', message: 'RESTORE THE FUND TO IMPORT NAYAPAY ENTRIES.' });
+            break;
+          }
+          await importNayaPayEntry(user.uid, entry);
+          await NayaPayImport.acknowledge({ owner: user.uid, id: entry.id });
+          processed = true;
+        }
+        if (processed && loadedUserIdRef.current === user.uid) {
+          await refresh({ forceServer: true });
+          setToast({ type: 'success', message: 'NAYAPAY ENTRIES ADDED.' });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.warn('NayaPay import will retry:', error.message);
+          if (Date.now() - nayaPayErrorShownAt.current > 300000) {
+            nayaPayErrorShownAt.current = Date.now();
+            setToast({
+              type: 'error',
+              message: 'NAYAPAY IMPORT PENDING. CHECK CONNECTION AND FUND.',
+            });
+          }
+        }
+      } finally {
+        importingNayaPay.current = false;
+      }
+    };
+    void process();
+    const interval = window.setInterval(process, 15000);
+    document.addEventListener('visibilitychange', process);
+    window.addEventListener('online', process);
+    window.addEventListener('hk-nayapay-changed', process);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', process);
+      window.removeEventListener('online', process);
+      window.removeEventListener('hk-nayapay-changed', process);
+    };
+  }, [user, loadedUserId, data.funds, data.memberships, refresh]);
   useEffect(() => {
     if (!toast) return undefined;
     const timer = window.setTimeout(() => setToast(null), 2400);

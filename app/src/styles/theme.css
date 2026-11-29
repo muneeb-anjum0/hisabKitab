@@ -1146,3 +1146,184 @@ html[data-theme='dark'] .archive-toggle small {
     animation: none !important;
   }
 }
+
+.reminder-permission-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 2px solid var(--ink);
+  background: #fff4c6;
+  color: #151515;
+  font: 500 12px/1.4 var(--utility);
+}
+.reminder-permission-notice span {
+  flex: 1 1 200px;
+}
+.reminder-permission-notice button {
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 2px solid #151515;
+  background: #fff;
+  color: #151515;
+  font: 800 14px var(--display);
+}
+html[data-theme='dark'] .reminder-permission-notice {
+  background: #302b14;
+  color: #fff7d6;
+}
+
+/* Keep the NayaPay controls grouped with consistent spacing. */
+.nayapay-settings .comic-select {
+  margin: 16px 0 12px;
+}
+.nayapay-settings .nayapay-access-status {
+  margin: 0 0 12px;
+}
+.nayapay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 0 4px 4px 0;
+}
+.profile-grid .nayapay-actions .ink-button {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  line-height: 1.15;
+}
+@media (max-width: 360px) {
+  .nayapay-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Backup and restore each have a clear, compact action group. */
+.account-backup .backup-section + .backup-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed #aaa59c;
+}
+.account-backup .backup-section p {
+  margin: 0 0 12px;
+}
+.account-backup .backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 4px 4px 0;
+}
+.profile-grid .account-backup .backup-actions .ink-button {
+  flex: 1 1 120px;
+  width: auto;
+  max-width: 190px;
+  margin: 0;
+  min-height: 40px;
+}
+.account-backup .backup-file-name {
+  margin: 9px 0 0;
+  color: #625e55;
+  font: 500 11px/1.4 var(--utility);
+}
+html[data-theme='dark'] .account-backup .backup-file-name {
+  color: #bcb6aa;
+}
+
+/* Match the restore controls even when the file input is hidden. */
+.profile-grid .account-backup .backup-actions {
+  align-items: stretch;
+}
+.profile-grid .account-backup .backup-actions .ink-button,
+.profile-grid .profile-accordion .account-backup .backup-actions input[type='file'] + .ink-button {
+  align-self: stretch;
+  min-height: 40px;
+  margin: 0;
+}
+
+.nayapay-summary {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-left: 18px;
+  font: 500 11px/1.45 var(--utility);
+}
+.nayapay-summary li::marker {
+  color: var(--red);
+}
+
+/* A smaller visible action control retains its full touch target. */
+.activity-ledger .activity-entry-menu > summary,
+html[data-theme='dark'] .activity-ledger .activity-entry-menu > summary {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.activity-ledger .activity-entry-menu > summary > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink);
+  background: #fff;
+  color: #151515;
+  font: 900 14px/1 var(--display);
+}
+html[data-theme='dark'] .activity-ledger .activity-entry-menu > summary > span {
+  border-color: #aaa69e;
+  background: #25292c;
+  color: #eeeae2;
+}
+
+@media (max-width: 800px) {
+  .activity-ledger > .activity-entry {
+    min-height: 58px;
+    padding-block: 6px;
+  }
+  .activity-ledger .activity-entry-end {
+    gap: 0;
+  }
+  .activity-ledger .activity-entry-menu {
+    margin-block: -4px;
+  }
+}
+.activity-ledger .activity-entry-menu > summary > span {
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+}
+
+/* Keep the action button and its touch area the same size. */
+.activity-ledger .activity-entry-menu > summary,
+html[data-theme='dark'] .activity-ledger .activity-entry-menu > summary {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}
+.activity-ledger .activity-entry-menu > summary > span {
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+}
+
+@media (max-width: 800px) {
+  .activity-ledger > .activity-entry {
+    min-height: 66px;
+    padding-block: 10px;
+  }
+}
+
+@media (max-width: 800px) {
+  .activity-ledger .activity-entry-end {
+    gap: 5px;
+  }
+  .activity-ledger .activity-entry-menu {
+    margin-block: 0;
+  }
+}

@@ -17,11 +17,14 @@ The website introduces the app and links to its Android download. The applicatio
 - Browse transactions by month, search and filter them, and view details. Archived funds' entries are hidden from the Transactions screen until restored. Transfers are hidden if either fund is archived; split income shows the portion allocated to active funds.
 - View monthly and per-fund summaries and export Excel workbooks.
 - Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date; optional Android reminders notify you before an upcoming payment.
+- Optionally use NayaPay notification auto-logging on Android. Choose a fund and enable notification access in Profile. Matching notifications are queued on your device and imported when the app is open and online; review Activity for accuracy. Only the supported NayaPay notification formats are recognized.
 - Work offline; supported changes are cached and queued for synchronization when connectivity returns.
 
 ## Installing and protecting your data
 
 Download an APK from the releases page and open it on your Android device. Android may ask you to allow installation from the browser or file manager. An update must be signed with the same key as the installed app; otherwise Android requires an uninstall. Sync and export a backup before uninstalling.
+
+NayaPay auto-logging requires Android notification access, which can expose notifications from other apps to HisabKitab; the listener processes only NayaPay notifications. Parsed transaction details are stored privately on the device until imported. Notification delivery and matching are not guaranteed, and distinct or updated notifications may result in duplicates. Review your ledger. Google Play Protect may block internet-sideloaded APKs requesting notification-listener access in certain markets.
 
 Your account data is stored in Firebase and access to a shared fund is limited to its members. Export a backup from Profile regularly. Restore is intended for the same account into an empty account; the backup reconstructs other members' shared contributions because their private income records are not included.
 

@@ -6,6 +6,7 @@ import { Button, Modal } from '../components/comic/Comic';
 import { exportAccountBackup, restoreAccountBackup } from '../services/dataService';
 import { parseAccountBackup } from '../lib/accountBackup';
 import { exportJsonFile } from '../lib/fileExport';
+import NayaPaySettings from '../components/common/NayaPaySettings';
 
 export default function Profile() {
   const auth = useAuth();
@@ -145,38 +146,50 @@ export default function Profile() {
               <b>OPEN</b>
             </summary>
             <div className="category-settings-body account-backup">
-              <p>Save a copy of your Funds, income, spending, and recurring entries.</p>
-              <Button
-                type="button"
-                onClick={downloadBackup}
-                disabled={backupBusy || !navigator.onLine}
-              >
-                EXPORT ACCOUNT BACKUP
-              </Button>
-              <p>
-                Restore a backup from this account into an empty account. If interrupted, use the
-                same file to resume.
-              </p>
-              <Button type="button" variant="paper" onClick={() => restoreInput.current?.click()}>
-                CHOOSE BACKUP FILE
-              </Button>
-              <span className="backup-file-name">{restoreFile?.name || 'No file selected'}</span>
-              <input
-                className="visually-hidden-file"
-                ref={restoreInput}
-                type="file"
-                accept=".json,application/json"
-                aria-label="Choose HisabKitab backup"
-                onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
-              />
-              <Button
-                type="button"
-                variant="paper"
-                disabled={!restoreFile || backupBusy || !navigator.onLine}
-                onClick={restoreBackup}
-              >
-                RESTORE BACKUP
-              </Button>
+              <div className="backup-section">
+                <p>Save a copy of your Funds, income, spending, and recurring entries.</p>
+                <Button
+                  type="button"
+                  onClick={downloadBackup}
+                  disabled={backupBusy || !navigator.onLine}
+                >
+                  EXPORT BACKUP
+                </Button>
+              </div>
+              <div className="backup-section backup-restore-section">
+                <p>
+                  Restore a backup from this account into an empty account. If interrupted, use the
+                  same file to resume.
+                </p>
+                <div className="backup-actions">
+                  <Button
+                    type="button"
+                    variant="paper"
+                    onClick={() => restoreInput.current?.click()}
+                  >
+                    CHOOSE BACKUP FILE
+                  </Button>
+                  <input
+                    className="visually-hidden-file"
+                    ref={restoreInput}
+                    type="file"
+                    accept=".json,application/json"
+                    aria-label="Choose HisabKitab backup"
+                    onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
+                  />
+                  <Button
+                    type="button"
+                    variant="paper"
+                    disabled={!restoreFile || backupBusy || !navigator.onLine}
+                    onClick={restoreBackup}
+                  >
+                    RESTORE BACKUP
+                  </Button>
+                </div>
+                <span className="backup-file-name" role="status">
+                  {restoreFile?.name || 'No file selected'}
+                </span>
+              </div>
               {backupError && (
                 <p className="form-error" role="alert">
                   {backupError}
@@ -185,6 +198,7 @@ export default function Profile() {
             </div>
           </details>
         </div>
+        <NayaPaySettings />
         <div className="panel settings">
           <Link className="recurring-link" to="/profile/recurring">
             <span>RECURRING MONEY</span>

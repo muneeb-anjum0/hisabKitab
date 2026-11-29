@@ -168,3 +168,45 @@ test('an account owner can restore a Fund and its first money lot', async () => 
   });
   await assertSucceeds(moneyBatch.commit());
 });
+
+test('NayaPay import markers are account-private, immutable and require fund edit access', async () => {
+  const alice = environment.authenticatedContext('alice').firestore();
+  const bob = environment.authenticatedContext('bob').firestore();
+  const id = 'a'.repeat(64);
+  const marker = doc(alice, 'users', 'alice', 'nayapayImports', id);
+  const entry = { fundId: 'alice-fund', type: 'expense', createdAt: new Date() };
+  await assertSucceeds(setDoc(marker, entry));
+  await assertSucceeds(getDoc(marker));
+  await assertFails(getDoc(doc(bob, 'users', 'alice', 'nayapayImports', id)));
+  await assertFails(updateDoc(marker, { type: 'income' }));
+  await assertFails(setDoc(doc(bob, 'users', 'bob', 'nayapayImports', 'b'.repeat(64)), entry));
+  await assertFails(setDoc(doc(alice, 'users', 'alice', 'nayapayImports', 'invalid-id'), entry));
+});
+
+test('NayaPay income and its allocation can be imported atomically', async () => {
+  const alice = environment.authenticatedContext('alice').firestore();
+  const id = 'c'.repeat(64);
+  const batch = writeBatch(alice);
+  const remittanceId = `nayapay_${id}`;
+  batch.set(doc(alice, 'users', 'alice', 'nayapayImports', id), {
+    fundId: 'alice-fund',
+    type: 'income',
+    createdAt: new Date(),
+  });
+  batch.set(doc(alice, 'remittances', remittanceId), {
+    ownerId: 'alice',
+    sender: 'Example',
+    totalAmount: 500,
+    receivedAt: '2026-11-29',
+    currency: 'PKR',
+    note: 'Automatically logged from NayaPay.',
+  });
+  batch.set(doc(alice, 'allocations', remittanceId), {
+    fundId: 'alice-fund',
+    remittanceId,
+    amount: 500,
+    source: 'Example',
+    receivedAt: '2026-11-29',
+  });
+  await assertSucceeds(batch.commit());
+});

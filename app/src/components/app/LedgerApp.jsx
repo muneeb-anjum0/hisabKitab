@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import BookOpeningLoader from '../common/BookOpeningLoader';
 import Nav from '../navigation/Nav';
 import { useData } from '../../contexts/data';
+import { useAuth } from '../../contexts/auth';
 import {
   useComicTouchFeedback,
   useMobileNavigationGestures,
@@ -21,6 +22,9 @@ const Summary = lazy(() => import('../../pages/Summary'));
 
 export default function LedgerApp() {
   const data = useData();
+  const { user } = useAuth();
+  const [reminderNotice, setReminderNotice] = useState(false);
+  const [nayaPayNotice, setNayaPayNotice] = useState(false);
   const [quickAction, setQuickAction] = useState(null);
   const networkNotice = useNetworkNotice();
   const navigate = useNavigate();
@@ -29,6 +33,66 @@ export default function LedgerApp() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (
+      !user ||
+      !window.Capacitor?.isNativePlatform?.() ||
+      !data.recurringRules?.some((rule) => rule.active && rule.reminder)
+    )
+      return undefined;
+    const key = `hk-reminder-notice:${user.uid}`;
+    const check = () => {
+      if (
+        document.visibilityState !== 'visible' ||
+        Date.now() - Number(localStorage.getItem(key) || 0) < 7 * 86400000
+      )
+        return;
+      import('../../lib/reminders')
+        .then(({ remindersAvailable }) => remindersAvailable())
+        .then((available) => setReminderNotice(!available))
+        .catch(() => {});
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, [user, data.recurringRules]);
+  useEffect(() => {
+    if (!user || !window.Capacitor?.isNativePlatform?.()) return undefined;
+    let active = true;
+    const key = `hk-nayapay-notice:${user.uid}`;
+    const check = () => {
+      if (
+        document.visibilityState !== 'visible' ||
+        Date.now() - Number(localStorage.getItem(key) || 0) < 7 * 86400000
+      )
+        return;
+      import('../../lib/nayapayImport')
+        .then(({ NayaPayImport }) => NayaPayImport.status())
+        .then((status) => {
+          if (active)
+            setNayaPayNotice(status.enabled && status.owner === user.uid && !status.access);
+        })
+        .catch(() => {});
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('hk-nayapay-changed', check);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('hk-nayapay-changed', check);
+    };
+  }, [user]);
+  const dismissNayaPayNotice = () => {
+    localStorage.setItem(`hk-nayapay-notice:${user.uid}`, String(Date.now()));
+    setNayaPayNotice(false);
+  };
+
+  const dismissReminderNotice = () => {
+    localStorage.setItem(`hk-reminder-notice:${user.uid}`, String(Date.now()));
+    setReminderNotice(false);
+  };
 
   useComicTouchFeedback();
   useNativeLongPressGuard();
@@ -90,6 +154,54 @@ export default function LedgerApp() {
         tabIndex={-1}
       >
         {data.error && <DataError message={data.error} onRetry={data.refresh} />}
+        {reminderNotice && (
+          <div className="reminder-permission-notice" role="status">
+            <span>
+              Device reminders are off. Enable notifications and alarms to receive upcoming payment
+              reminders.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                dismissReminderNotice();
+                navigate('/profile/recurring');
+              }}
+            >
+              REVIEW SETTINGS
+            </button>
+            <button
+              type="button"
+              onClick={dismissReminderNotice}
+              aria-label="Dismiss reminder notice"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {nayaPayNotice && (
+          <div className="reminder-permission-notice" role="status">
+            <span>
+              NayaPay auto-log is on, but notification access is off. No new transactions can be
+              detected.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                dismissNayaPayNotice();
+                navigate('/profile');
+              }}
+            >
+              REVIEW SETTINGS
+            </button>
+            <button
+              type="button"
+              onClick={dismissNayaPayNotice}
+              aria-label="Dismiss NayaPay notice"
+            >
+              ×
+            </button>
+          </div>
+        )}
         <Suspense fallback={<div className="route-loading">INKING THE NEXT PAGE…</div>}>
           <AnimatedRoutes>
             <Route path="/" element={<Dashboard onAction={setQuickAction} />} />

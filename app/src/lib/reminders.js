@@ -23,12 +23,18 @@ export async function requestReminderPermission() {
     throw new Error('Device reminders are available in the Android app.');
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   const permission = await LocalNotifications.requestPermissions();
-  if (permission.display !== 'granted') throw new Error('Notification permission was not granted.');
+  if (permission.display !== 'granted') {
+    const error = new Error(
+      'Notifications are off. Open Android settings to enable them, then return here.',
+    );
+    error.code = 'notifications-denied';
+    throw error;
+  }
   const exact = await LocalNotifications.checkExactNotificationSetting();
   if (exact.exact_alarm !== 'granted') {
     await LocalNotifications.changeExactNotificationSetting();
     throw new Error(
-      'Allow alarms and reminders in Android settings, then tap Enable Device Reminders again.',
+      'Allow alarms and reminders in Android settings, then return here. If the switch is unavailable, Android may restrict settings for apps installed from outside the Play Store.',
     );
   }
 }
