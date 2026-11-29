@@ -1,3 +1,4 @@
+import AmountInput from '../common/AmountInput';
 import { useState } from 'react';
 import { useData } from '../../contexts/data';
 import { localISO } from '../../lib/dates';
@@ -177,7 +178,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
       ) : (
         <form onSubmit={save}>
           <Field label="AMOUNT (PKR)">
-            <input
+            <AmountInput
               inputMode="decimal"
               type="number"
               min="1"
@@ -345,7 +346,7 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
               />
             </Field>
             <Field label="AMOUNT (PKR)">
-              <input
+              <AmountInput
                 required
                 type="number"
                 min="1"
@@ -405,7 +406,7 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
                 {split &&
                   funds.map((fund) => (
                     <Field key={fund.id} label={fund.name}>
-                      <input
+                      <AmountInput
                         type="number"
                         min="0"
                         step="1"
@@ -498,7 +499,7 @@ function TransferForm({ data, funds, busy, error, onBack, onSubmit }) {
           }}
         >
           <Field label={`AMOUNT — ${money(available)} AVAILABLE`}>
-            <input
+            <AmountInput
               className="amount-input"
               type="number"
               min="1"
@@ -589,7 +590,7 @@ function FundForm({ busy, error, onBack, onSubmit }) {
           </summary>
           <div>
             <Field label="SAVINGS GOAL (RS., OPTIONAL)">
-              <input
+              <AmountInput
                 type="number"
                 min="0"
                 step="1"

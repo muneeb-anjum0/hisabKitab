@@ -1,3 +1,4 @@
+import AmountInput from './AmountInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
@@ -104,7 +105,7 @@ export default function RecurringSettings() {
             />
           </Field>
           <Field label="AMOUNT (RS.)">
-            <input
+            <AmountInput
               required
               type="number"
               min="1"
