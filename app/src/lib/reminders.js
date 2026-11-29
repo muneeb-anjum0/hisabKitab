@@ -8,19 +8,41 @@ const notificationId = (ruleId, date) => {
   return hash >>> 1 || 1;
 };
 
+export async function remindersAvailable() {
+  if (!window.Capacitor?.isNativePlatform?.()) return false;
+  const { LocalNotifications } = await import('@capacitor/local-notifications');
+  const [notifications, exact] = await Promise.all([
+    LocalNotifications.checkPermissions(),
+    LocalNotifications.checkExactNotificationSetting(),
+  ]);
+  return notifications.display === 'granted' && exact.exact_alarm === 'granted';
+}
+
 export async function requestReminderPermission() {
   if (!window.Capacitor?.isNativePlatform?.())
     throw new Error('Device reminders are available in the Android app.');
   const { LocalNotifications } = await import('@capacitor/local-notifications');
   const permission = await LocalNotifications.requestPermissions();
   if (permission.display !== 'granted') throw new Error('Notification permission was not granted.');
+  const exact = await LocalNotifications.checkExactNotificationSetting();
+  if (exact.exact_alarm !== 'granted') {
+    await LocalNotifications.changeExactNotificationSetting();
+    throw new Error(
+      'Allow alarms and reminders in Android settings, then tap Enable Device Reminders again.',
+    );
+  }
+}
+
+export function reminderDate(date) {
+  const at = new Date(`${date}T09:00:00`);
+  at.setDate(at.getDate() - 1);
+  return at;
 }
 
 export async function syncRecurringReminders(rules) {
   if (!window.Capacitor?.isNativePlatform?.()) return;
   const { LocalNotifications } = await import('@capacitor/local-notifications');
-  const permission = await LocalNotifications.checkPermissions();
-  if (permission.display !== 'granted') return;
+  if (!(await remindersAvailable())) return;
   const pending = await LocalNotifications.getPending();
   const old = pending.notifications.filter((item) => item.extra?.kind === 'hisab-recurring');
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
@@ -39,9 +61,9 @@ export async function syncRecurringReminders(rules) {
       }
       return dates.map((date) => ({
         id: notificationId(rule.id, date),
-        title: rule.type === 'income' ? 'Money expected today' : 'Bill due today',
+        title: rule.type === 'income' ? 'Money expected tomorrow' : 'Payment due tomorrow',
         body: `${rule.description} · Rs. ${Number(rule.amount).toLocaleString('en-PK')}`,
-        schedule: { at: new Date(`${date}T09:00:00`), allowWhileIdle: false },
+        schedule: { at: reminderDate(date), allowWhileIdle: true },
         extra: { kind: 'hisab-recurring', ruleId: rule.id },
       }));
     })

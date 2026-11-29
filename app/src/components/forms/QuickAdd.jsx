@@ -36,24 +36,24 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
     return (
       <Modal title="WHAT HAPPENED?" onClose={onClose}>
         <div className="quick-grid">
-          <button onClick={() => setMode('expense')}>
-            <b>SPENT</b>
-            <span>Add an expense</span>
-          </button>
-          <button onClick={() => setMode('remittance')}>
+          <button className="quick-income" onClick={() => setMode('remittance')}>
             <b>MONEY IN</b>
             <span>Record money received</span>
           </button>
-          <button onClick={() => setMode('transfer')}>
-            <b>TRANSFER</b>
-            <span>Move money between Funds</span>
-          </button>
           {mode === 'menu' && (
-            <button onClick={() => setMode('fund')}>
+            <button className="quick-fund" onClick={() => setMode('fund')}>
               <b>NEW FUND</b>
               <span>Create a place for your money</span>
             </button>
           )}
+          <button className="quick-expense" onClick={() => setMode('expense')}>
+            <b>SPENT</b>
+            <span>Add an expense</span>
+          </button>
+          <button className="quick-transfer" onClick={() => setMode('transfer')}>
+            <b>TRANSFER</b>
+            <span>Move money between Funds</span>
+          </button>
         </div>
       </Modal>
     );
@@ -74,7 +74,19 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
   if (mode === 'remittance')
     return (
       <RemittanceForm
-        {...{ data, funds, editIncome, busy, error }}
+        {...{ data, editIncome, busy, error }}
+        funds={
+          editIncome
+            ? data.funds.filter(
+                (fund) =>
+                  funds.some((active) => active.id === fund.id) ||
+                  data.allocations.some(
+                    (allocation) =>
+                      allocation.remittanceId === editIncome.id && allocation.fundId === fund.id,
+                  ),
+              )
+            : funds
+        }
         onBack={back}
         onSubmit={(values, allocations) =>
           submit(async () => {
@@ -272,7 +284,9 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
     Object.fromEntries(existingAllocations.map((item) => [item.fundId, item.amount])),
   );
   const [split, setSplit] = useState(existingAllocations.length > 1);
-  const [purpose, setPurpose] = useState(existingAllocations[0]?.fundId || funds[0]?.id || '');
+  const [purpose, setPurpose] = useState(
+    existingAllocations[0]?.fundId || (funds.length === 1 ? funds[0].id : ''),
+  );
   const allocated = split
     ? Object.values(allocationValues).reduce((total, value) => total + (Number(value) || 0), 0)
     : purpose || !editIncome
@@ -313,6 +327,12 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
       tone="income"
     >
       <form onSubmit={save}>
+        {editIncome && (
+          <p className="income-edit-notice">
+            You are editing the full receipt of {money(editIncome.totalAmount)} and all its fund
+            allocations, including any archived funds.
+          </p>
+        )}
         <div className="remit-layout">
           <div>
             <Field label="FROM">
@@ -357,8 +377,8 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
               </div>
             </details>
           </div>
-          <div className="split-box">
-            <h3>GIVE IT A JOB</h3>
+          <div className={funds.length ? 'split-box' : 'automatic-fund-note'}>
+            {funds.length > 0 && <h3>GIVE IT A JOB</h3>}
             {funds.length ? (
               <>
                 <ComicSelect
@@ -368,9 +388,17 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
                   onChange={setPurpose}
                   options={[
                     ['', 'All in One Fund (automatic)'],
-                    ...funds.map((fund) => [fund.id, fund.name]),
+                    ...funds.map((fund) => [
+                      fund.id,
+                      `${fund.name}${fund.archived ? ' (archived)' : ''}`,
+                    ]),
                   ]}
                 />
+                {!editIncome && (
+                  <p className="automatic-fund-hint">
+                    Choose All in One Fund for automatic allocation, or pick a fund below.
+                  </p>
+                )}
                 <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
                   {split ? '← USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
                 </button>

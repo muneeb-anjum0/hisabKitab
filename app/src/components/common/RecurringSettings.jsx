@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
 import { useData } from '../../contexts/data';
 import { money } from '../../lib/currency';
-import { localISO } from '../../lib/dates';
-import { Button, ComicSelect, Field } from '../comic/Comic';
+import { fullOrdinalDate, localISO } from '../../lib/dates';
+import { nextOccurrence } from '../../lib/recurring';
+import { Button, ComicDatePicker, ComicSelect, Field, Modal } from '../comic/Comic';
 
 export default function RecurringSettings() {
   const data = useData();
@@ -16,31 +18,55 @@ export default function RecurringSettings() {
     );
     return data.funds.filter((fund) => ids.has(fund.id) && !fund.archived);
   }, [data.funds, data.memberships, user.uid]);
-  const [values, setValues] = useState({
+  const formRef = useRef(null);
+  const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const freshValues = () => ({
     type: 'expense',
     description: '',
     amount: '',
     fundId: '',
     categoryId: 'other',
     startDate: localISO(),
-    day: Math.min(new Date().getDate(), 28),
-    reminder: false,
+    reminder: true,
   });
+  const [values, setValues] = useState(freshValues);
+  useEffect(() => {
+    const check = () =>
+      import('../../lib/reminders')
+        .then(({ remindersAvailable }) => remindersAvailable())
+        .then(setRemindersEnabled)
+        .catch(() => setRemindersEnabled(false));
+    void check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+  useEffect(() => {
+    if (!remindersEnabled) return;
+    void import('../../lib/reminders').then(({ syncRecurringReminders }) =>
+      syncRecurringReminders(data.recurringRules || []).catch(console.warn),
+    );
+  }, [remindersEnabled, data.recurringRules]);
+  const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState('');
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
     setError('');
     try {
-      await data.createRecurringRule({
+      const payload = {
         ...values,
         fundId: values.fundId || editableFunds[0]?.id,
         amount: Number(values.amount),
-        day: Number(values.day),
+        day: Number(values.startDate.slice(8, 10)),
         description: values.description.trim(),
-      });
-      setValues((current) => ({ ...current, description: '', amount: '' }));
+      };
+      if (editing) await data.updateRecurringRule(editing, payload);
+      else await data.createRecurringRule(payload);
+      setEditing(null);
+      setValues(freshValues());
+      if (formRef.current) formRef.current.open = false;
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -50,10 +76,10 @@ export default function RecurringSettings() {
   return (
     <div className="recurring-settings">
       <p>
-        Monthly entries are recorded when you next open the app. Due dates are limited to the
-        1st–28th.
+        Monthly entries are recorded when you next open the app. For shorter months, entries fall on
+        the last day of the month.
       </p>
-      <details className="recurring-create">
+      <details className="recurring-create" ref={formRef}>
         <summary>
           + NEW RECURRING ENTRY <span>OPEN</span>
         </summary>
@@ -87,6 +113,12 @@ export default function RecurringSettings() {
               onChange={(event) => setValues({ ...values, amount: event.target.value })}
             />
           </Field>
+          {!editableFunds.length && (
+            <p className="recurring-fund-hint">
+              Create or restore a fund before adding a recurring entry.{' '}
+              <Link to="/funds">OPEN FUNDS →</Link>
+            </p>
+          )}
           <ComicSelect
             label="FUND"
             value={values.fundId || editableFunds[0]?.id}
@@ -101,32 +133,11 @@ export default function RecurringSettings() {
               options={data.categories.map((category) => [category.id, category.name])}
             />
           )}
-          <Field label="FIRST MONTH">
-            <input
-              required
-              type="date"
-              value={values.startDate}
-              onChange={(event) => setValues({ ...values, startDate: event.target.value })}
-            />
-          </Field>
-          <Field label="DAY OF MONTH">
-            <input
-              required
-              type="number"
-              min="1"
-              max="28"
-              value={values.day}
-              onChange={(event) => setValues({ ...values, day: event.target.value })}
-            />
-          </Field>
-          <label className="recurring-reminder">
-            <input
-              type="checkbox"
-              checked={values.reminder}
-              onChange={(event) => setValues({ ...values, reminder: event.target.checked })}
-            />{' '}
-            REMIND ME ON ANDROID
-          </label>
+          <ComicDatePicker
+            label={values.type === 'expense' ? 'EXPENSE DATE' : 'PAYMENT DATE'}
+            value={values.startDate}
+            onChange={(startDate) => setValues({ ...values, startDate })}
+          />
           <Button
             disabled={
               busy ||
@@ -135,27 +146,30 @@ export default function RecurringSettings() {
               Number(values.amount) <= 0
             }
           >
-            ADD RECURRING ENTRY
+            {editing ? 'SAVE CHANGES' : 'ADD RECURRING ENTRY'}
           </Button>
         </form>
       </details>
-      <Button
-        type="button"
-        variant="paper"
-        onClick={async () => {
-          try {
-            const { requestReminderPermission, syncRecurringReminders } =
-              await import('../../lib/reminders');
-            await requestReminderPermission();
-            await syncRecurringReminders(data.recurringRules || []);
-            data.setToast({ type: 'success', message: 'REMINDERS ENABLED.' });
-          } catch (permissionError) {
-            setError(permissionError.message);
-          }
-        }}
-      >
-        ENABLE DEVICE REMINDERS
-      </Button>
+      {!remindersEnabled && (
+        <Button
+          type="button"
+          variant="paper"
+          onClick={async () => {
+            try {
+              const { requestReminderPermission, syncRecurringReminders } =
+                await import('../../lib/reminders');
+              await requestReminderPermission();
+              await syncRecurringReminders(data.recurringRules || []);
+              setRemindersEnabled(true);
+              data.setToast({ type: 'success', message: 'REMINDERS ENABLED.' });
+            } catch (permissionError) {
+              setError(permissionError.message);
+            }
+          }}
+        >
+          ENABLE DEVICE REMINDERS
+        </Button>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -167,21 +181,90 @@ export default function RecurringSettings() {
         {(data.recurringRules || []).map((rule) => (
           <li key={rule.id}>
             <span>
-              <b>{rule.description}</b> · {money(rule.amount)} · day {rule.day} · {rule.type}
-              {rule.active ? '' : ' · PAUSED'}
+              <b>{rule.description}</b> · {money(rule.amount)} · {rule.type}
+              <br />
+              {rule.active
+                ? `Next: ${fullOrdinalDate(nextOccurrence(rule, localISO()))} · ${Math.round((new Date(`${nextOccurrence(rule, localISO())}T12:00:00`) - new Date(`${localISO()}T12:00:00`)) / 86400000)} days left`
+                : 'Paused'}
             </span>
-            <button
-              type="button"
-              onClick={() => data.updateRecurringRule(rule.id, { active: !rule.active })}
-            >
-              {rule.active ? 'PAUSE' : 'RESUME'}
-            </button>
-            <button type="button" onClick={() => data.removeRecurringRule(rule.id)}>
-              DELETE
-            </button>
+            <div className="recurring-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(rule.id);
+                  setValues({
+                    type: rule.type,
+                    description: rule.description,
+                    amount: rule.amount,
+                    fundId: rule.fundId,
+                    categoryId: rule.categoryId || '',
+                    startDate: `${rule.startDate.slice(0, 7)}-${String(rule.day).padStart(2, '0')}`,
+                    reminder: Boolean(rule.reminder),
+                  });
+                  const form = document.querySelector('.recurring-create');
+                  if (form) {
+                    form.open = true;
+                    form.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
+              >
+                EDIT
+              </button>
+              <button
+                type="button"
+                className={rule.active ? 'recurring-active' : 'recurring-paused'}
+                onClick={() =>
+                  data.updateRecurringRule(rule.id, {
+                    active: !rule.active,
+                    reminder: !rule.active,
+                  })
+                }
+              >
+                {rule.active ? 'PAUSE' : 'RESUME'}
+              </button>
+              <button type="button" onClick={() => setDeleting(rule)}>
+                DELETE
+              </button>
+            </div>
           </li>
         ))}
       </ul>
+      {deleting && (
+        <Modal title="DELETE RECURRING ENTRY?" onClose={() => setDeleting(null)}>
+          <p>
+            Delete {deleting.description}? Existing transactions will remain, but future entries and
+            reminders will stop.
+          </p>
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="confirm-actions">
+            <Button variant="paper" disabled={busy} onClick={() => setDeleting(null)}>
+              CANCEL
+            </Button>
+            <Button
+              className="danger-button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError('');
+                try {
+                  await data.removeRecurringRule(deleting.id);
+                  setDeleting(null);
+                } catch (deleteError) {
+                  setError(deleteError.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy ? 'DELETING…' : 'DELETE ENTRY'}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

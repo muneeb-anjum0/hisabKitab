@@ -55,6 +55,7 @@ export function activeFundActivity(
       ? [
           {
             ...item,
+            originalAmount: Number(item.totalAmount || 0),
             totalAmount: selected.reduce(
               (total, allocation) => total + Number(allocation.amount || 0),
               0,
@@ -64,4 +65,19 @@ export function activeFundActivity(
       : [];
   });
   return activityItems(visible, income);
+}
+
+// Use the same active-fund view on Home and Activity, including split receipts.
+export function activeMonthlyTotals(month, transactions, remittances, allocations, funds) {
+  const items = activeFundActivity(transactions, remittances, allocations, funds).filter((item) =>
+    String(item.activityDate || '').startsWith(month),
+  );
+  return {
+    received: items
+      .filter((item) => item.type === 'income')
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0),
+    spent: items
+      .filter((item) => item.type === 'expense')
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0),
+  };
 }

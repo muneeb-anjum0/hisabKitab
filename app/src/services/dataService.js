@@ -334,14 +334,16 @@ export async function removeRecurringRule(id) {
   await deleteDoc(doc(db, 'recurringRules', id));
 }
 
-export async function processDueRecurring(uid, rules, today) {
+export async function processDueRecurring(uid, rules, today, existing = {}) {
   let created = 0;
+  const transactionIds = new Set((existing.transactions || []).map((item) => item.id));
+  const incomeIds = new Set((existing.remittances || []).map((item) => item.id));
   for (const rule of rules.filter((item) => item.active)) {
     for (const date of dueOccurrences(rule, today)) {
       const occurrenceId = `recurring_${rule.id}_${date}`;
       if (rule.type === 'expense') {
         const ref = doc(db, 'transactions', occurrenceId);
-        if ((await getDoc(ref)).exists()) continue;
+        if (transactionIds.has(occurrenceId)) continue;
         await setDoc(
           ref,
           withTimestamps({
@@ -358,7 +360,7 @@ export async function processDueRecurring(uid, rules, today) {
         );
       } else {
         const ref = doc(db, 'remittances', occurrenceId);
-        if ((await getDoc(ref)).exists()) continue;
+        if (incomeIds.has(occurrenceId)) continue;
         const batch = writeBatch(db);
         batch.set(
           ref,

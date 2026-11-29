@@ -11,6 +11,9 @@ export default function Profile() {
   const auth = useAuth();
   const data = useData();
   const [category, setCategory] = useState('');
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [deletingCategory, setDeletingCategory] = useState(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupError, setBackupError] = useState('');
@@ -43,6 +46,7 @@ export default function Profile() {
       await restoreAccountBackup(auth.user.uid, backup);
       await data.refresh({ forceServer: true });
       setRestoreFile(null);
+      if (restoreInput.current) restoreInput.current.value = '';
       data.setToast({ type: 'success', message: 'ACCOUNT RESTORED.' });
     } catch (error) {
       setBackupError(error.message);
@@ -61,7 +65,13 @@ export default function Profile() {
           <div className="big-avatar">{firstName[0]}</div>
           <h2>{firstName}</h2>
           <p>{emailName}</p>
-          <Button variant="paper" onClick={auth.logout}>
+          <Button
+            variant="paper"
+            onClick={() => {
+              setLogoutError('');
+              setConfirmLogout(true);
+            }}
+          >
             LOG OUT
           </Button>
         </div>
@@ -89,9 +99,7 @@ export default function Profile() {
               <b>OPEN</b>
             </summary>
             <div className="category-settings-body">
-              <p>
-                Start with four. Delete any of them, or add as many useful categories as you need.
-              </p>
+              <p>Add useful categories or delete any you no longer need.</p>
               {data.categories.length > 0 && (
                 <div className="category-cloud">
                   {data.categories.map((item) => (
@@ -149,7 +157,12 @@ export default function Profile() {
                 Restore a backup from this account into an empty account. If interrupted, use the
                 same file to resume.
               </p>
+              <Button type="button" variant="paper" onClick={() => restoreInput.current?.click()}>
+                CHOOSE BACKUP FILE
+              </Button>
+              <span className="backup-file-name">{restoreFile?.name || 'No file selected'}</span>
               <input
+                className="visually-hidden-file"
                 ref={restoreInput}
                 type="file"
                 accept=".json,application/json"
@@ -186,6 +199,41 @@ export default function Profile() {
           </p>
         </div>
       </section>
+      {confirmLogout && (
+        <Modal
+          title="LOG OUT?"
+          onClose={() => {
+            if (!logoutBusy) setConfirmLogout(false);
+          }}
+        >
+          <p>Are you sure you want to log out of HisabKitab?</p>
+          {logoutError && (
+            <p className="form-error" role="alert">
+              {logoutError}
+            </p>
+          )}
+          <div className="confirm-actions">
+            <Button variant="paper" disabled={logoutBusy} onClick={() => setConfirmLogout(false)}>
+              CANCEL
+            </Button>
+            <Button
+              disabled={logoutBusy}
+              onClick={async () => {
+                setLogoutBusy(true);
+                setLogoutError('');
+                try {
+                  await auth.logout();
+                } catch (error) {
+                  setLogoutError(error.message || 'Could not log out. Please try again.');
+                  setLogoutBusy(false);
+                }
+              }}
+            >
+              {logoutBusy ? 'LOGGING OUT…' : 'LOG OUT'}
+            </Button>
+          </div>
+        </Modal>
+      )}
       {deletingCategory && (
         <DeleteCategory
           category={deletingCategory}

@@ -26,6 +26,10 @@ export default function LedgerApp() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
+
   useComicTouchFeedback();
   useNativeLongPressGuard();
   useMobileNavigationGestures();
@@ -80,7 +84,11 @@ export default function LedgerApp() {
       </a>
       {networkNotice && <NetworkBanner state={networkNotice} />}
       <Nav onQuick={() => setQuickAction('menu')} />
-      <main className="content" id="main-content" tabIndex={-1}>
+      <main
+        className={`content ${location.pathname === '/' ? 'content-home' : ''}`}
+        id="main-content"
+        tabIndex={-1}
+      >
         {data.error && <DataError message={data.error} onRetry={data.refresh} />}
         <Suspense fallback={<div className="route-loading">INKING THE NEXT PAGE…</div>}>
           <AnimatedRoutes>

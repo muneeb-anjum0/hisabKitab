@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 
 const links = [
@@ -39,17 +40,19 @@ export default function Nav({ onQuick }) {
       </aside>
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {mobileLinks.map(([to, icon, label], index) => (
-          <span key={to}>
+          <Fragment key={to}>
             {index === 2 && (
               <button onClick={onQuick} className="mobile-add" aria-label="Add">
-                +
+                <span aria-hidden="true">+</span>
               </button>
             )}
-            <NavLink to={to} end={to === '/'}>
-              <i aria-hidden="true">{icon}</i>
-              <small>{label}</small>
-            </NavLink>
-          </span>
+            <span>
+              <NavLink to={to} end={to === '/'}>
+                <i aria-hidden="true">{icon}</i>
+                <small>{to === '/activity' ? 'Activity' : label}</small>
+              </NavLink>
+            </span>
+          </Fragment>
         ))}
       </nav>
       <div className="page-mark">

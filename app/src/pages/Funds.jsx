@@ -57,6 +57,19 @@ export default function Funds() {
             </div>
           )}
         </Link>
+        {fund.archived && owner && (
+          <button
+            className="restore-fund-inline"
+            type="button"
+            onClick={() =>
+              data
+                .updateFund(fund.id, { archived: false })
+                .catch((error) => data.setToast({ type: 'error', message: error.message }))
+            }
+          >
+            RESTORE
+          </button>
+        )}
         <FundManagement fund={fund} owner={owner} />
       </article>
     );

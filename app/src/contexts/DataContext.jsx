@@ -120,6 +120,7 @@ export function DataProvider({ children }) {
               user.uid,
               freshData.recurringRules,
               today,
+              freshData,
             );
             if (created) freshData = await api.loadUserData(user.uid);
           } catch (recurringError) {

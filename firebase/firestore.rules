@@ -192,7 +192,7 @@ service cloud.firestore {
         && shortText(request.resource.data.description, 80)
         && shortText(request.resource.data.startDate, 10)
         && request.resource.data.day is int
-        && request.resource.data.day >= 1 && request.resource.data.day <= 28
+        && request.resource.data.day >= 1 && request.resource.data.day <= 31
         && request.resource.data.active is bool;
     }
 

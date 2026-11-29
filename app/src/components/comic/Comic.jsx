@@ -132,8 +132,8 @@ export function ComicSelect({
           aria-haspopup="listbox"
           aria-expanded={open}
         >
-          {selected}
-          <b>▾</b>
+          <span className="comic-select-value">{selected}</span>
+          <b aria-hidden="true">▾</b>
         </button>
       </div>
       {open &&
@@ -463,7 +463,7 @@ export function Modal({ title, onClose, children, wide = false, tone = 'neutral'
   );
 }
 
-export function Progress({ value, max, label }) {
+export function Progress({ value, max, label, spendingColors = false }) {
   const percentage = max ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <div className="progress-wrap">
@@ -472,7 +472,14 @@ export function Progress({ value, max, label }) {
         <b>{Math.round(percentage)}%</b>
       </div>
       <div className="progress">
-        <i style={{ width: `${percentage}%` }} />
+        <i
+          style={{
+            width: `${percentage}%`,
+            ...(spendingColors
+              ? { backgroundColor: `hsl(${120 * (1 - percentage / 100)} 75% 42%)` }
+              : {}),
+          }}
+        />
       </div>
     </div>
   );
