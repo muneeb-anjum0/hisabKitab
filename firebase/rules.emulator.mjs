@@ -128,6 +128,9 @@ test('a spending plan belongs to its account and stays within 1–100%', async (
   );
   await assertSucceeds(updateDoc(doc(alice, 'users', 'alice'), { spendingLimitPercent: 60 }));
   await assertSucceeds(updateDoc(doc(alice, 'users', 'alice'), { darkMode: true }));
+  await assertSucceeds(updateDoc(doc(alice, 'users', 'alice'), { fundsEnabled: false }));
+  await assertFails(updateDoc(doc(alice, 'users', 'alice'), { fundsEnabled: 'false' }));
+  await assertFails(updateDoc(doc(bob, 'users', 'alice'), { fundsEnabled: false }));
   await assertFails(updateDoc(doc(alice, 'users', 'alice'), { darkMode: 'yes' }));
   await assertFails(updateDoc(doc(alice, 'users', 'alice'), { spendingLimitPercent: 120 }));
   await assertFails(updateDoc(doc(bob, 'users', 'alice'), { spendingLimitPercent: 1 }));
@@ -209,4 +212,74 @@ test('NayaPay income and its allocation can be imported atomically', async () =>
     receivedAt: '2026-11-29',
   });
   await assertSucceeds(batch.commit());
+});
+
+test('an owner can move an expense to Main Book while removing its former fund', async () => {
+  const uid = 'merge-user';
+  const db = environment.authenticatedContext(uid, { email: 'merge@example.com' }).firestore();
+  const book = 'main-book-merge-user';
+  const fund = { ownerId: uid, name: 'Old', type: 'personal', accent: 'blue', archived: true };
+  const old = 'merge-old';
+  const seed = writeBatch(db);
+  seed.set(doc(db, 'users', uid), { email: 'merge@example.com' });
+  seed.set(doc(db, 'funds', old), fund);
+  seed.set(doc(db, 'fundMembers', old + '_' + uid), { fundId: old, userId: uid, role: 'owner' });
+  await assertSucceeds(seed.commit());
+  const expense = doc(db, 'transactions', 'merge-expense');
+  await assertSucceeds(
+    setDoc(expense, {
+      fundId: old,
+      userId: uid,
+      type: 'expense',
+      amount: 500,
+      description: 'Groceries',
+      date: '2026-12-02',
+      note: '',
+      categoryId: 'food',
+    }),
+  );
+  const merge = writeBatch(db);
+  merge.set(doc(db, 'funds', book), { ...fund, name: 'Main Book', archived: false });
+  merge.set(doc(db, 'fundMembers', book + '_' + uid), { fundId: book, userId: uid, role: 'owner' });
+  merge.update(expense, { fundId: book, preferredLotId: null, lotUsages: [] });
+  merge.delete(doc(db, 'funds', old));
+  merge.delete(doc(db, 'fundMembers', old + '_' + uid));
+  merge.update(doc(db, 'users', uid), { fundsEnabled: false });
+  await assertSucceeds(merge.commit());
+});
+
+test('an archive wipe removes its allocation and keeps the rest of a split receipt', async () => {
+  const uid = 'archive-owner';
+  const db = environment.authenticatedContext(uid).firestore();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const seed = writeBatch(context.firestore());
+    const store = context.firestore();
+    for (const id of ['archive', 'active']) {
+      seed.set(doc(store, 'funds', id), { ownerId: uid, archived: id === 'archive' });
+      seed.set(doc(store, 'fundMembers', id + '_' + uid), {
+        fundId: id,
+        userId: uid,
+        role: 'owner',
+      });
+      seed.set(doc(store, 'allocations', id), { fundId: id, remittanceId: 'split', amount: 50 });
+    }
+    seed.set(doc(store, 'remittances', 'split'), {
+      ownerId: uid,
+      totalAmount: 100,
+      sender: 'Test',
+      note: '',
+      receivedAt: '2026-12-02',
+      currency: 'PKR',
+    });
+    await seed.commit();
+  });
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'allocations', 'archive'));
+  batch.delete(doc(db, 'funds', 'archive'));
+  batch.delete(doc(db, 'fundMembers', 'archive_' + uid));
+  batch.update(doc(db, 'remittances', 'split'), { totalAmount: 50 });
+  await assertSucceeds(batch.commit());
+  const receipt = await getDoc(doc(db, 'remittances', 'split'));
+  if (receipt.get('totalAmount') !== 50) throw new Error('The kept portion was changed.');
+  await assertSucceeds(getDoc(doc(db, 'allocations', 'active')));
 });

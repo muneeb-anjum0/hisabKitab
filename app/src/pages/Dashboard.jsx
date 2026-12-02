@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../contexts/auth';
 import { useData } from '../contexts/data';
 import { Button, Field, Modal } from '../components/comic/Comic';
 import { portfolioTotals, safeToSpend } from '../lib/calculations';
@@ -8,6 +9,15 @@ import { activeMonthlyTotals } from '../lib/ledgerItems';
 
 export default function Dashboard({ onAction }) {
   const data = useData();
+  const { user } = useAuth();
+  const preferenceKey = `hk-safe-to-spend:${user.uid}`;
+  const [safeEnabled, setSafeEnabled] = useState(
+    () => localStorage.getItem(preferenceKey) !== 'off',
+  );
+  const toggleSafe = () => {
+    localStorage.setItem(preferenceKey, safeEnabled ? 'off' : 'on');
+    setSafeEnabled(!safeEnabled);
+  };
   const [month, setMonth] = useState(monthKey);
   const [editingLimit, setEditingLimit] = useState(false);
   const funds = useMemo(() => data.funds.filter((fund) => !fund.archived), [data.funds]);
@@ -61,22 +71,39 @@ export default function Dashboard({ onAction }) {
         <span aria-hidden="true">＋</span> ADD TRANSACTION
       </Button>
 
-      <section className="daily-safe" aria-label="Safe to spend this month">
+      <section
+        className={`daily-safe${safeEnabled ? '' : ' daily-safe-off'}`}
+        aria-label="Safe to spend this month"
+      >
         <div className="daily-safe-heading">
-          <span>SAFE TO SPEND</span>
-          <button
-            type="button"
-            onClick={() => setEditingLimit(true)}
-            aria-label="Change monthly spending limit"
-          >
-            {limit}% PLAN <span aria-hidden="true">✎</span>
-          </button>
+          <span className="daily-safe-caption">SAFE TO SPEND</span>
+          <div className="daily-safe-controls">
+            <button
+              type="button"
+              disabled={!safeEnabled}
+              onClick={() => setEditingLimit(true)}
+              aria-label="Change monthly spending limit"
+            >
+              {limit}% PLAN <span aria-hidden="true">✎</span>
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={safeEnabled}
+              aria-label="Safe to Spend"
+              onClick={toggleSafe}
+            >
+              {safeEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
         </div>
-        <strong>{money(safeAmount)}</strong>
+        <strong>{safeEnabled ? money(safeAmount) : '—'}</strong>
         <p>
-          {currentMonth.received > 0
-            ? `${limit}% of this month’s active-fund income, minus spending, capped by your available balance. Money carried forward is not new income.`
-            : 'Record income this month to start your plan. Money carried forward is not new income.'}
+          {!safeEnabled
+            ? 'Safe to Spend is off.'
+            : currentMonth.received > 0
+              ? `${limit}% of this month’s active-fund income, minus spending, capped by your available balance. Money carried forward is not new income.`
+              : 'Record income this month to start your plan. Money carried forward is not new income.'}
         </p>
       </section>
 

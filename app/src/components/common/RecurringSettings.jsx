@@ -121,12 +121,14 @@ export default function RecurringSettings() {
               <Link to="/funds">OPEN FUNDS →</Link>
             </p>
           )}
-          <ComicSelect
-            label="FUND"
-            value={values.fundId || editableFunds[0]?.id}
-            onChange={(fundId) => setValues({ ...values, fundId })}
-            options={editableFunds.map((fund) => [fund.id, fund.name])}
-          />
+          {data.fundsEnabled !== false && (
+            <ComicSelect
+              label="FUND"
+              value={values.fundId || editableFunds[0]?.id}
+              onChange={(fundId) => setValues({ ...values, fundId })}
+              options={editableFunds.map((fund) => [fund.id, fund.name])}
+            />
+          )}
           {values.type === 'expense' && (
             <ComicSelect
               label="CATEGORY"

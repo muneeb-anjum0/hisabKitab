@@ -23,6 +23,8 @@ export default function FundDetail() {
   const navigate = useNavigate();
   const data = useData();
   const { user } = useAuth();
+  const [expandedFundId, setExpandedFundId] = useState(null);
+  const summaryOpen = expandedFundId === id;
   const [showMembers, setShowMembers] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -93,25 +95,23 @@ export default function FundDetail() {
       <button className="back-link" onClick={() => navigate('/funds')}>
         ← ALL FUNDS
       </button>
-      {fund.archived && (
-        <div className="archived-notice">
-          <strong>ARCHIVED FUND</strong>
-          <span>Its activity is hidden from the main Activity page.</span>
-          {owner && (
-            <Button
-              variant="paper"
-              onClick={() =>
-                data
-                  .updateFund(fund.id, { archived: false })
-                  .catch((error) => data.setToast({ type: 'error', message: error.message }))
-              }
-            >
-              RESTORE FUND
-            </Button>
-          )}
+      {fund.archived && owner && (
+        <div className="archived-restore-action">
+          <Button
+            variant="paper"
+            onClick={() =>
+              data
+                .updateFund(fund.id, { archived: false })
+                .catch((error) => data.setToast({ type: 'error', message: error.message }))
+            }
+          >
+            RESTORE FUND
+          </Button>
         </div>
       )}
-      <section className={`fund-detail-hero ${fund.accent}`}>
+      <section
+        className={`fund-detail-hero ${fund.accent}${summaryOpen ? '' : ' summary-collapsed'}`}
+      >
         <div>
           <span>{fund.type === 'shared' ? 'SHARED FUND' : 'PERSONAL FUND'}</span>
           <h1>{fund.name}</h1>
@@ -120,8 +120,18 @@ export default function FundDetail() {
             money lot
             {lotSummary.lots.length !== 1 ? 's' : ''}
           </p>
+          <button
+            type="button"
+            className="fund-summary-toggle"
+            aria-expanded={summaryOpen}
+            aria-controls="fund-summary-balance"
+            aria-label={summaryOpen ? 'Hide fund balance' : 'Show fund balance'}
+            onClick={() => setExpandedFundId(summaryOpen ? null : id)}
+          >
+            <b aria-hidden="true">{summaryOpen ? '−' : '+'}</b>
+          </button>
         </div>
-        <div>
+        <div id="fund-summary-balance" hidden={!summaryOpen}>
           <small>CURRENTLY AVAILABLE</small>
           <strong>{money(totals.remaining)}</strong>
           <div className="fund-hero-stats">

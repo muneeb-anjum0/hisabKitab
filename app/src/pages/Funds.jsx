@@ -1,3 +1,4 @@
+import EraseLedgerDialog from '../components/common/EraseLedgerDialog';
 import AmountInput from '../components/common/AmountInput';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,14 +8,46 @@ import { money } from '../lib/currency';
 import { Modal, Field, Button, ComicSelect } from '../components/comic/Comic';
 import { useAuth } from '../contexts/auth';
 import FundManagement from '../components/common/FundManagement';
+import { setFundsMode, loadFundConversionPreview } from '../services/dataService';
+import { mainBookId } from '../lib/fundConversion';
 import FundIconBadge from '../components/common/FundIconBadge';
 
 export default function Funds() {
+  const [eraseOpen, setEraseOpen] = useState(false);
+  const [mergeArchiveChoice, setMergeArchiveChoice] = useState('keep');
+  const [archiveChoice, setArchiveChoice] = useState('keep');
   const data = useData();
   const { user } = useAuth();
   const [creating, setCreating] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const activeFunds = sortFunds(data.funds.filter((fund) => !fund.archived));
+  const [preview, setPreview] = useState(null);
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const enabled = data.fundsEnabled !== false;
+  const changeMode = async (apply = false) => {
+    setBusy(true);
+    setError('');
+    try {
+      if (enabled && !apply) {
+        const { assessment } = await loadFundConversionPreview(user.uid);
+        setMergeArchiveChoice('keep');
+        setPreview(assessment);
+      } else {
+        await setFundsMode(user.uid, !enabled, preview);
+        setPreview(null);
+        setConfirmation('');
+        await data.refresh({ forceServer: true });
+      }
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const activeFunds = sortFunds(
+    data.funds.filter((fund) => !fund.archived && fund.id !== mainBookId(user.uid)),
+  );
   const archivedFunds = sortFunds(data.funds.filter((fund) => fund.archived));
   const renderFund = (fund, index) => {
     const totals = fundTotals(fund.id, data.allocations, data.transactions);
@@ -68,21 +101,104 @@ export default function Funds() {
         <span className="kicker">EVERY RUPEE HAS A JOB</span>
         <h1>FUNDS</h1>
         <p>Every place your money has a job.</p>
-        <Button onClick={() => setCreating(true)}>+ NEW FUND</Button>
-      </div>
-      <section className="fund-list">
-        {activeFunds.map(renderFund)}
-        {!activeFunds.length && (
-          <div className="funds-empty-state">
-            <strong>NO ACTIVE FUNDS</strong>
-            <p>
-              Create a new fund above
-              {archivedFunds.length ? ', or open the archive below' : ''}.
-            </p>
-          </div>
+        <div className="funds-title-actions">
+          {enabled && <Button onClick={() => setCreating(true)}>+ NEW FUND</Button>}
+          <Button
+            type="button"
+            variant="paper"
+            role="switch"
+            aria-label="Funds mode"
+            aria-checked={enabled}
+            disabled={busy}
+            onClick={() => void changeMode()}
+          >
+            {busy ? 'PLEASE WAIT…' : enabled ? 'FUNDS MODE · ON' : 'FUNDS MODE · OFF'}
+          </Button>
+        </div>
+        {!enabled && (
+          <p className="funds-mode-description">
+            Income and expenses go straight into your Main Book.
+          </p>
         )}
-      </section>
-      {archivedFunds.length > 0 && (
+        {!preview && error && <p role="alert">{error}</p>}
+      </div>
+      {preview && (
+        <Modal
+          title="SWITCH TO ONE BOOK?"
+          onClose={() => {
+            if (!busy) {
+              setPreview(null);
+              setConfirmation('');
+            }
+          }}
+        >
+          <p>
+            This permanently removes your active and archived funds after moving their records and
+            remaining balances into Main Book. Turning Funds back on starts a new fund list.
+          </p>
+          <p>
+            {preview.fundCount} funds · {preview.archivedCount} archived ·{' '}
+            {money(preview.totalRemaining)} remaining
+          </p>
+          {preview.archivedCount > 0 && (
+            <ArchiveChoice
+              value={mergeArchiveChoice}
+              onChange={setMergeArchiveChoice}
+              name="merge-archive-action"
+              merging
+            />
+          )}
+          {mergeArchiveChoice === 'delete' ? (
+            <>
+              <p>
+                Review and confirm archive deletion first. Then reopen Funds Mode to merge your
+                remaining funds.
+              </p>
+              <Button
+                type="button"
+                onClick={() => {
+                  setPreview(null);
+                  setConfirmation('');
+                  setEraseOpen(true);
+                }}
+              >
+                REVIEW ARCHIVE DELETION
+              </Button>
+            </>
+          ) : (
+            <>
+              <Field label="TYPE DELETE TO CONFIRM">
+                <input
+                  value={confirmation}
+                  onChange={(event) => setConfirmation(event.target.value)}
+                />
+              </Field>
+              {error && <p role="alert">{error}</p>}
+              <Button
+                disabled={busy || confirmation.trim().toLowerCase() !== 'delete'}
+                onClick={() => void changeMode(true)}
+              >
+                MERGE FUNDS
+              </Button>
+            </>
+          )}
+        </Modal>
+      )}
+      {enabled && (
+        <section className="fund-list">
+          {activeFunds.map(renderFund)}
+          {!activeFunds.length && (
+            <div className="funds-empty-state">
+              <strong>NO ACTIVE FUNDS</strong>
+              <p>
+                Create a new fund above
+                {archivedFunds.length ? ', or open the archive below' : ''}.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+      {enabled && archivedFunds.length > 0 && (
         <section className="archived-funds">
           <button
             className="archive-toggle"
@@ -99,10 +215,24 @@ export default function Funds() {
           >
             <div className="archived-funds-body">
               <p>These funds are out of the way. Open one to see its history or restore it.</p>
+              <ArchiveChoice
+                value={archiveChoice}
+                onChange={setArchiveChoice}
+                name="archive-action"
+                onReview={() => setEraseOpen(true)}
+              />
               <div className="fund-list">{archivedFunds.map(renderFund)}</div>
             </div>
           </div>
         </section>
+      )}
+      {eraseOpen && (
+        <EraseLedgerDialog
+          onClose={() => {
+            setEraseOpen(false);
+            setArchiveChoice('keep');
+          }}
+        />
       )}
       {creating && (
         <NewFund
@@ -114,6 +244,33 @@ export default function Funds() {
         />
       )}
     </>
+  );
+}
+
+function ArchiveChoice({ value, onChange, name, merging = false, onReview }) {
+  return (
+    <fieldset className="archive-management">
+      <legend>MANAGE ARCHIVED FUNDS</legend>
+      {[
+        ['keep', merging ? 'Keep archived records in Main Book' : 'Keep archived funds'],
+        ['delete', 'Delete archived funds and their records'],
+      ].map(([option, label]) => (
+        <label key={option}>
+          <input
+            type="radio"
+            name={name}
+            checked={value === option}
+            onChange={() => onChange(option)}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+      {value === 'delete' && onReview && (
+        <Button type="button" variant="paper" className="archive-review" onClick={onReview}>
+          REVIEW DELETION
+        </Button>
+      )}
+    </fieldset>
   );
 }
 

@@ -5,6 +5,8 @@ import {
   documentId,
   getDoc,
   getDocs,
+  getDocsFromServer,
+  runTransaction,
   limit,
   orderBy,
   query,
@@ -18,6 +20,7 @@ import {
 import { db } from '../lib/firebaseDb';
 import { BACKUP_COLLECTIONS, BACKUP_VERSION, receiptsForOwnedFunds } from '../lib/accountBackup';
 import { dueOccurrences } from '../lib/recurring';
+import { inspectFundConversion, mainBookId } from '../lib/fundConversion';
 
 const withTimestamps = (values) => ({
   ...values,
@@ -25,6 +28,17 @@ const withTimestamps = (values) => ({
   updatedAt: serverTimestamp(),
 });
 const documents = (snapshot) => snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+// Firestore maps can arrive in a different field order on successive reads.
+const stableLedgerJson = (value) =>
+  JSON.stringify(value, (_, item) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.keys(item)
+            .sort()
+            .map((key) => [key, item[key]]),
+        )
+      : item,
+  );
 const localNow = () => new Date().toISOString();
 const DEDUPE_WINDOW_MS = 2500;
 const recentMutations = new Map();
@@ -99,6 +113,7 @@ export async function exportAccountBackup(uid) {
     exportedAt: localNow(),
     spendingLimitPercent: (await settingsRequest).data()?.spendingLimitPercent ?? 70,
     darkMode: (await settingsRequest).data()?.darkMode === true,
+    fundsEnabled: (await settingsRequest).data()?.fundsEnabled !== false,
     funds,
     allocations,
     transactions,
@@ -216,6 +231,11 @@ export async function restoreAccountBackup(uid, backup) {
       spendingLimitPercent: backup.spendingLimitPercent,
       updatedAt: serverTimestamp(),
     });
+  if (backup.fundsEnabled !== undefined)
+    await updateDoc(doc(db, 'users', uid), {
+      fundsEnabled: backup.fundsEnabled,
+      updatedAt: serverTimestamp(),
+    });
   if (backup.darkMode !== undefined)
     await updateDoc(doc(db, 'users', uid), {
       darkMode: backup.darkMode,
@@ -225,13 +245,252 @@ export async function restoreAccountBackup(uid, backup) {
   return BACKUP_COLLECTIONS.reduce((count, name) => count + backup[name].length, 0);
 }
 
+// Conversion must inspect complete server data, not the capped, cached UI view.
+export async function loadFundConversionPreview(uid) {
+  if (!navigator.onLine) throw new Error('Connect to the internet before reviewing conversion.');
+  await finishQueuedWrites();
+  const [ownMembers, ownRemittances, ownRecurring] = await Promise.all([
+    getDocsFromServer(query(collection(db, 'fundMembers'), where('userId', '==', uid))),
+    getDocsFromServer(query(collection(db, 'remittances'), where('ownerId', '==', uid))),
+    getDocsFromServer(query(collection(db, 'recurringRules'), where('ownerId', '==', uid))),
+  ]);
+  const memberships = documents(ownMembers);
+  const ownedFundIds = memberships.map((item) => item.fundId);
+  const chunks = Array.from({ length: Math.ceil(ownedFundIds.length / 10) }, (_, index) =>
+    ownedFundIds.slice(index * 10, index * 10 + 10),
+  );
+  const parts = await Promise.all(
+    chunks.map(async (ids) => {
+      const [funds, allocations, transactions, allMembers] = await Promise.all([
+        getDocsFromServer(query(collection(db, 'funds'), where(documentId(), 'in', ids))),
+        getDocsFromServer(query(collection(db, 'allocations'), where('fundId', 'in', ids))),
+        getDocsFromServer(query(collection(db, 'transactions'), where('fundId', 'in', ids))),
+        getDocsFromServer(query(collection(db, 'fundMembers'), where('fundId', 'in', ids))),
+      ]);
+      return {
+        funds: documents(funds),
+        allocations: documents(allocations),
+        transactions: documents(transactions),
+        memberships: documents(allMembers),
+      };
+    }),
+  );
+  const snapshot = {
+    uid,
+    complete: true,
+    funds: parts.flatMap((part) => part.funds),
+    allocations: parts.flatMap((part) => part.allocations),
+    transactions: parts.flatMap((part) => part.transactions),
+    memberships: parts.flatMap((part) => part.memberships),
+    remittances: documents(ownRemittances),
+    recurringRules: documents(ownRecurring),
+  };
+  if (snapshot.funds.length !== ownedFundIds.length)
+    throw new Error('Some funds could not be loaded. Conversion is unavailable.');
+  return { snapshot, assessment: inspectFundConversion(snapshot) };
+}
+
+export async function eraseLedger(uid, master, selectedFundId) {
+  const { snapshot } = await loadFundConversionPreview(uid);
+  const funds = snapshot.funds.filter(
+    (fund) => master || (fund.archived && fund.id === selectedFundId),
+  );
+  if (!master && !funds.length) throw new Error('That fund is no longer archived.');
+  const ids = new Set(funds.map((fund) => fund.id));
+  const allocations = snapshot.allocations.filter((row) => ids.has(row.fundId));
+  const transactions = snapshot.transactions.filter(
+    (row) => ids.has(row.fundId) || (row.type === 'transfer' && ids.has(row.counterpartyFundId)),
+  );
+  const removals = [
+    ...funds.map((row) => ['funds', row]),
+    ...snapshot.memberships.filter((row) => ids.has(row.fundId)).map((row) => ['fundMembers', row]),
+    ...allocations.map((row) => ['allocations', row]),
+    ...transactions.map((row) => ['transactions', row]),
+    ...snapshot.recurringRules
+      .filter((row) => master || ids.has(row.fundId))
+      .map((row) => ['recurringRules', row]),
+  ];
+  const receiptIds = new Set(snapshot.remittances.map((row) => row.id));
+  if (allocations.some((row) => !receiptIds.has(row.remittanceId)))
+    throw new Error('Some linked income belongs to another account.');
+  const updates = [];
+  for (const receipt of snapshot.remittances) {
+    const linked = allocations.filter((row) => row.remittanceId === receipt.id);
+    if (!master && !linked.length) continue;
+    const amount =
+      Math.round((receipt.totalAmount - linked.reduce((sum, row) => sum + row.amount, 0)) * 100) /
+      100;
+    if (master || amount <= 0) removals.push(['remittances', receipt]);
+    else updates.push([receipt, amount]);
+  }
+  const markers = documents(
+    await getDocsFromServer(collection(db, 'users', uid, 'nayapayImports')),
+  );
+  const categories = master
+    ? documents(
+        await getDocsFromServer(query(collection(db, 'categories'), where('userId', '==', uid))),
+      )
+    : [];
+  const markerPath = 'users/' + uid + '/nayapayImports';
+  for (const marker of markers.filter((row) => master || ids.has(row.fundId)))
+    removals.push([markerPath, marker]);
+  for (const category of categories) removals.push(['categories', category]);
+  if (removals.length + updates.length + Number(master) > 500)
+    throw new Error(
+      'This ledger is too large to delete in one operation. No records were removed.',
+    );
+  const commit = (removals, updates, reset) =>
+    runTransaction(db, async (tx) => {
+      const account = doc(db, 'users', uid);
+      const rows = [...removals, ...updates.map(([row]) => ['remittances', row])];
+      const refs = rows.map(([name, row]) => doc(db, name, row.id));
+      const [profile, ...current] = await Promise.all([
+        tx.get(account),
+        ...refs.map((ref) => tx.get(ref)),
+      ]);
+      if (
+        current.some(
+          (record, index) =>
+            !record.exists() ||
+            Object.entries(rows[index][1]).some(
+              ([key, value]) =>
+                key !== 'id' && stableLedgerJson(record.get(key)) !== stableLedgerJson(value),
+            ),
+        )
+      )
+        throw new Error('The ledger changed. Review the deletion again.');
+      for (const ref of refs.slice(0, removals.length)) tx.delete(ref);
+      for (const [row, totalAmount] of updates)
+        tx.update(doc(db, 'remittances', row.id), { totalAmount, updatedAt: serverTimestamp() });
+      if (reset) tx.set(account, { email: profile.get('email') });
+    });
+  try {
+    await commit(removals, updates, master);
+  } catch (failure) {
+    if (master || failure.code !== 'permission-denied') throw failure;
+    // A large atomic write can exhaust the rules document-access budget.
+    // Keep each receipt with its allocations and each transfer with its pair.
+    const groups = new Map();
+    const add = (key, row) => {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    };
+    const cleanup = [];
+    for (const entry of removals) {
+      const [name, row] = entry;
+      if (
+        name === 'funds' ||
+        name === 'fundMembers' ||
+        (name === 'transactions' && row.type === 'historicalTransfer')
+      )
+        cleanup.push(entry);
+      else if (name === 'allocations') add('receipt:' + row.remittanceId, entry);
+      else if (name === 'remittances') add('receipt:' + row.id, entry);
+      else if (name === 'transactions' && row.type === 'transfer')
+        add('transfer:' + (row.linkId || [row.id, row.counterpartyId].sort().join(':')), entry);
+      else add(name + ':' + row.id, entry);
+    }
+    let completed = 0;
+    try {
+      for (const [key, entries] of groups) {
+        await commit(
+          entries,
+          updates.filter(([row]) => key === 'receipt:' + row.id),
+          false,
+        );
+        completed += 1;
+      }
+      await commit(cleanup, [], false);
+    } catch (error) {
+      if (!completed) throw error;
+      throw new Error(
+        'Some linked records were deleted. The fund is still archived. Retry to continue.',
+        { cause: error },
+      );
+    }
+  }
+}
+
+export async function setFundsMode(uid, enabled, confirmed) {
+  const account = doc(db, 'users', uid);
+  if (enabled) return updateDoc(account, { fundsEnabled: true });
+  const { snapshot, assessment } = await loadFundConversionPreview(uid);
+  if (!confirmed || JSON.stringify(assessment) !== JSON.stringify(confirmed))
+    throw new Error('The ledger changed. Close and reopen the confirmation.');
+  const bookId = mainBookId(uid);
+  const oldFunds = snapshot.funds.filter((fund) => fund.id !== bookId);
+  const oldIds = new Set(oldFunds.map((fund) => fund.id));
+  const rows = [
+    ...snapshot.allocations.map((row) => ['allocations', row]),
+    ...snapshot.transactions.map((row) => ['transactions', row]),
+    ...snapshot.recurringRules.map((row) => ['recurringRules', row]),
+  ].filter(([, row]) => oldIds.has(row.fundId));
+  if (rows.length + oldFunds.length * 2 + 3 > 500)
+    throw new Error('This ledger exceeds the atomic conversion limit.');
+  await runTransaction(db, async (transaction) => {
+    const book = doc(db, 'funds', bookId);
+    const [settings, existingBook, ...records] = await Promise.all([
+      transaction.get(account),
+      transaction.get(book),
+      ...rows.map(([name, row]) => transaction.get(doc(db, name, row.id))),
+      ...oldFunds.map((fund) => transaction.get(doc(db, 'funds', fund.id))),
+    ]);
+    if (settings.data()?.fundsEnabled === false) return;
+    const originals = [...rows.map(([, row]) => row), ...oldFunds];
+    if (
+      records.some(
+        (record, index) =>
+          !record.exists() ||
+          stableLedgerJson({ id: record.id, ...record.data() }) !==
+            stableLedgerJson(originals[index]),
+      )
+    )
+      throw new Error('The ledger changed. Open the confirmation again.');
+    if (!existingBook.exists()) {
+      transaction.set(
+        book,
+        withTimestamps({
+          name: 'Main Book',
+          ownerId: uid,
+          type: 'personal',
+          accent: 'blue',
+          archived: false,
+        }),
+      );
+      transaction.set(doc(db, 'fundMembers', bookId + '_' + uid), {
+        fundId: bookId,
+        userId: uid,
+        role: 'owner',
+        createdAt: serverTimestamp(),
+      });
+    }
+    for (const [name, row] of rows) {
+      const fields = { fundId: bookId };
+      if (name === 'transactions' && row.type === 'transfer') {
+        fields.type = 'historicalTransfer';
+        fields.description = 'Fund transfer';
+      }
+      if (name === 'transactions' && row.type === 'expense') {
+        fields.preferredLotId = null;
+        fields.lotUsages = [];
+      }
+      transaction.update(doc(db, name, row.id), fields);
+    }
+    for (const fund of oldFunds) {
+      transaction.delete(doc(db, 'fundMembers', fund.id + '_' + uid));
+      transaction.delete(doc(db, 'funds', fund.id));
+    }
+    transaction.update(account, { fundsEnabled: false });
+  });
+}
+
 export async function loadUserData(uid) {
   const settingsRequest = getDoc(doc(db, 'users', uid));
   const membershipRequest = getDocs(
     query(collection(db, 'fundMembers'), where('userId', '==', uid)),
   );
   const remittanceRequest = getDocs(
-    query(collection(db, 'remittances'), where('ownerId', '==', uid), limit(150)),
+    query(collection(db, 'remittances'), where('ownerId', '==', uid)),
   );
   const categoryRequest = getDocs(query(collection(db, 'categories'), where('userId', '==', uid)));
   const recurringRequest = getDocs(
@@ -251,13 +510,12 @@ export async function loadUserData(uid) {
     chunks.map(async (ids) => {
       const [fundSnapshot, allocationSnapshot, transactionSnapshot] = await Promise.all([
         getDocs(query(collection(db, 'funds'), where(documentId(), 'in', ids))),
-        getDocs(query(collection(db, 'allocations'), where('fundId', 'in', ids), limit(300))),
+        getDocs(query(collection(db, 'allocations'), where('fundId', 'in', ids))),
         getDocs(
           query(
             collection(db, 'transactions'),
             where('fundId', 'in', ids),
             orderBy('date', 'desc'),
-            limit(300),
           ),
         ),
       ]);
@@ -286,6 +544,7 @@ export async function loadUserData(uid) {
     recurringRules: documents(recurringSnapshot),
     spendingLimitPercent: settingsSnapshot.data()?.spendingLimitPercent ?? 70,
     darkMode: settingsSnapshot.data()?.darkMode === true,
+    fundsEnabled: settingsSnapshot.data()?.fundsEnabled !== false,
   };
 }
 
@@ -678,7 +937,9 @@ export function updateRemittance(id, values, allocations, existingAllocations = 
       };
     });
   existingAllocations
-    .filter((item) => !nextFundIds.has(item.fundId))
+    .filter(
+      (item) => !nextFundIds.has(item.fundId) || existingByFund.get(item.fundId)?.id !== item.id,
+    )
     .forEach((item) => batch.delete(doc(db, 'allocations', item.id)));
   queueWrite(batch.commit());
   return Promise.resolve({

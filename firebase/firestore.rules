@@ -14,6 +14,12 @@ service cloud.firestore {
       return isMember(fid) && membership(fid).data.role in ['owner', 'editor'];
     }
     function isOwner(fid) { return isMember(fid) && membership(fid).data.role == 'owner'; }
+    function intoMainBook(fid, destination) {
+      return signedIn() && destination == 'main-book-' + request.auth.uid
+        && isOwner(fid)
+        && !existsAfter(/databases/$(database)/documents/funds/$(fid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.fundsEnabled == false;
+    }
     function validFund(data) {
       return shortText(data.name, 35)
         && data.type in ['personal', 'shared']
@@ -87,7 +93,9 @@ service cloud.firestore {
             && request.resource.data.spendingLimitPercent >= 1
             && request.resource.data.spendingLimitPercent <= 100))
         && (!('darkMode' in request.resource.data)
-          || request.resource.data.darkMode is bool);
+          || request.resource.data.darkMode is bool)
+        && (!('fundsEnabled' in request.resource.data)
+          || request.resource.data.fundsEnabled is bool);
       allow delete: if false;
     }
     match /users/{uid}/nayapayImports/{importId} {
@@ -97,7 +105,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['fundId', 'type', 'createdAt'])
         && request.resource.data.type in ['expense', 'income']
         && canEdit(request.resource.data.fundId);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isSelf(uid);
     }
 
     match /publicProfiles/{uid} {
@@ -110,8 +119,10 @@ service cloud.firestore {
     }
     match /funds/{fid} {
       allow read: if isMember(fid);
+      allow get: if signedIn() && fid == 'main-book-' + request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
+        && (!fid.matches('^main-book-.*') || fid == 'main-book-' + request.auth.uid)
         && validFund(request.resource.data);
       allow update: if isOwner(fid)
         && request.resource.data.ownerId == resource.data.ownerId
@@ -150,6 +161,9 @@ service cloud.firestore {
     match /allocations/{id} {
       allow read: if isMember(resource.data.fundId);
       allow create: if signedIn() && validAllocation(request.resource.data);
+      allow update: if intoMainBook(resource.data.fundId, request.resource.data.fundId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fundId'])
+        && get(/databases/$(database)/documents/remittances/$(resource.data.remittanceId)).data.ownerId == request.auth.uid;
       allow update: if signedIn()
         && canEdit(resource.data.fundId)
         && request.resource.data.remittanceId == resource.data.remittanceId
@@ -165,6 +179,13 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && ((canEdit(request.resource.data.fundId) && validExpense(request.resource.data))
           || validTransfer(request.resource.data, id));
+      allow update: if intoMainBook(resource.data.fundId, request.resource.data.fundId)
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fundId', 'type', 'description', 'preferredLotId', 'lotUsages'
+        ])
+        && ((resource.data.type == 'expense' && validExpense(request.resource.data))
+          || (resource.data.type == 'transfer' && request.resource.data.type == 'historicalTransfer'));
       allow update: if signedIn()
         && canEdit(resource.data.fundId)
         && canEdit(request.resource.data.fundId)
@@ -176,7 +197,9 @@ service cloud.firestore {
           'preferredLotId', 'lotUsages', 'updatedAt'
         ]);
       allow delete: if signedIn() && canEdit(resource.data.fundId)
-        && (resource.data.type == 'expense' || validTransferDeletion(resource.data, id));
+        && (resource.data.type == 'expense' || (resource.data.type == 'historicalTransfer'
+          && isOwner(resource.data.fundId) && !existsAfter(/databases/$(database)/documents/funds/$(resource.data.fundId)))
+          || validTransferDeletion(resource.data, id));
     }
     match /categories/{id} {
       allow read: if signedIn() && resource.data.userId == request.auth.uid;
@@ -196,7 +219,8 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
         && (resource == null || resource.data.ownerId == request.auth.uid)
-        && canEdit(request.resource.data.fundId)
+        && (canEdit(request.resource.data.fundId) || (resource != null
+          && intoMainBook(resource.data.fundId, request.resource.data.fundId)))
         && request.resource.data.type in ['expense', 'income']
         && positiveMoney(request.resource.data.amount)
         && shortText(request.resource.data.description, 80)

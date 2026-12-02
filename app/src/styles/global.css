@@ -5704,10 +5704,6 @@ html body {
   .funds-title p {
     margin-bottom: 17px;
   }
-  .funds-title > .ink-button {
-    position: static;
-    margin: 0;
-  }
 }
 
 .dash-header {
@@ -9253,4 +9249,17 @@ html.capacitor-native :is(input, textarea, [contenteditable='true']) {
   .archive-drawer > .archived-funds-body {
     transition: none;
   }
+}
+
+.funds-title-actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.funds-title-actions .ink-button {
+  position: static;
+  margin: 0;
+  font-size: clamp(0.8rem, 3.5vw, 1rem);
+  padding-inline: clamp(8px, 3vw, 18px);
 }
