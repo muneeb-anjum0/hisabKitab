@@ -48,6 +48,8 @@ export function parseAccountBackup(text, userId) {
       backup.spendingLimitPercent > 100)
   )
     throw new Error('Invalid spending plan in backup.');
+  if (backup.fundsEnabled !== undefined && typeof backup.fundsEnabled !== 'boolean')
+    throw new Error('Invalid funds setting in backup.');
   if (backup.darkMode !== undefined && typeof backup.darkMode !== 'boolean')
     throw new Error('Invalid appearance setting in backup.');
   for (const name of BACKUP_COLLECTIONS) {

@@ -13,6 +13,8 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
   const [mode, setMode] = useState(edit ? 'expense' : editIncome ? 'remittance' : initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const simple = data.fundsEnabled === false;
+  const book = data.funds.find((fund) => fund.id === 'main-book-' + fund.ownerId && !fund.archived);
   const funds = data.funds.filter(
     (fund) =>
       !fund.archived &&
@@ -41,7 +43,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
             <b>MONEY IN</b>
             <span>Record money received</span>
           </button>
-          {mode === 'menu' && (
+          {!simple && mode === 'menu' && (
             <button className="quick-fund" onClick={() => setMode('fund')}>
               <b>NEW FUND</b>
               <span>Create a place for your money</span>
@@ -51,10 +53,12 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
             <b>SPENT</b>
             <span>Add an expense</span>
           </button>
-          <button className="quick-transfer" onClick={() => setMode('transfer')}>
-            <b>TRANSFER</b>
-            <span>Move money between Funds</span>
-          </button>
+          {!simple && (
+            <button className="quick-transfer" onClick={() => setMode('transfer')}>
+              <b>TRANSFER</b>
+              <span>Move money between Funds</span>
+            </button>
+          )}
         </div>
       </Modal>
     );
@@ -63,7 +67,8 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
   if (mode === 'expense')
     return (
       <ExpenseForm
-        {...{ data, funds, edit, busy, error }}
+        {...{ data, edit, busy, error, simple }}
+        funds={simple ? (book ? [book] : []) : funds}
         onBack={back}
         onSubmit={(values) =>
           submit(() =>
@@ -75,7 +80,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
   if (mode === 'remittance')
     return (
       <RemittanceForm
-        {...{ data, editIncome, busy, error }}
+        {...{ data, editIncome, busy, error, simple }}
         funds={
           editIncome
             ? data.funds.filter(
@@ -91,6 +96,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
         onBack={back}
         onSubmit={(values, allocations) =>
           submit(async () => {
+            if (simple && book) allocations = [{ fundId: book.id, amount: values.totalAmount }];
             if (editIncome) return data.updateRemittance(editIncome.id, values, allocations);
             if (!allocations.length) {
               const existing = funds.find(
@@ -131,7 +137,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
   );
 }
 
-function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
+function ExpenseForm({ data, funds, edit, busy, error, simple, onBack, onSubmit }) {
   const [values, setValues] = useState({
     amount: edit?.amount || '',
     fundId: edit?.fundId || (funds.length === 1 ? funds[0].id : ''),
@@ -158,14 +164,14 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
     values.fundId &&
     values.description.trim() &&
     values.date &&
-    consumption.uncovered === 0;
+    (simple || consumption.uncovered < 0.005);
   const save = (event) => {
     event.preventDefault();
     if (!valid || busy) return;
     onSubmit({
       ...values,
       preferredLotId: values.preferredLotId === 'auto' ? null : values.preferredLotId,
-      lotUsages: consumption.usages,
+      lotUsages: simple ? [] : consumption.usages,
       amount: Number(values.amount),
       description: values.description.trim(),
       note: values.note.trim(),
@@ -191,13 +197,15 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
             />
           </Field>
           <div className="form-pair">
-            <ComicSelect
-              label="FUND"
-              placeholder="Pick a fund"
-              value={values.fundId}
-              onChange={(fundId) => setValues({ ...values, fundId })}
-              options={funds.map((fund) => [fund.id, fund.name])}
-            />
+            {!simple && (
+              <ComicSelect
+                label="FUND"
+                placeholder="Pick a fund"
+                value={values.fundId}
+                onChange={(fundId) => setValues({ ...values, fundId })}
+                options={funds.map((fund) => [fund.id, fund.name])}
+              />
+            )}
             <ComicDatePicker
               label="DATE"
               value={values.date}
@@ -227,23 +235,25 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
             defaultOpen={Boolean(edit?.note || edit?.preferredLotId)}
           >
             <summary>
-              MORE OPTIONS <small>Money lot &amp; note</small>
+              MORE OPTIONS <small>{simple ? 'Note' : 'Money lot & note'}</small>
             </summary>
             <div>
-              <ComicSelect
-                label="USE MONEY FROM"
-                value={values.preferredLotId}
-                onChange={(preferredLotId) => setValues({ ...values, preferredLotId })}
-                options={[
-                  ['auto', 'Auto · oldest available first'],
-                  ...lots
-                    .filter((lot) => lot.remaining > 0)
-                    .map((lot) => [
-                      lot.id,
-                      `Lot #${String(lot.number).padStart(2, '0')} · ${lot.source} · ${money(lot.remaining)} left`,
-                    ]),
-                ]}
-              />
+              {!simple && (
+                <ComicSelect
+                  label="USE MONEY FROM"
+                  value={values.preferredLotId}
+                  onChange={(preferredLotId) => setValues({ ...values, preferredLotId })}
+                  options={[
+                    ['auto', 'Auto · oldest available first'],
+                    ...lots
+                      .filter((lot) => lot.remaining > 0)
+                      .map((lot) => [
+                        lot.id,
+                        `Lot #${String(lot.number).padStart(2, '0')} · ${lot.source} · ${money(lot.remaining)} left`,
+                      ]),
+                  ]}
+                />
+              )}
               <Field label="NOTE — OPTIONAL">
                 <textarea
                   maxLength="300"
@@ -254,7 +264,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
               </Field>
             </div>
           </details>
-          {consumption.uncovered > 0 && (
+          {!simple && consumption.uncovered > 0 && (
             <p className="form-error">This Fund is short by {money(consumption.uncovered)}.</p>
           )}
           {error && (
@@ -271,7 +281,7 @@ function ExpenseForm({ data, funds, edit, busy, error, onBack, onSubmit }) {
   );
 }
 
-function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit }) {
+function RemittanceForm({ data, funds, editIncome, busy, error, simple, onBack, onSubmit }) {
   const existingAllocations = editIncome
     ? data.allocations.filter((item) => item.remittanceId === editIncome.id)
     : [];
@@ -288,11 +298,13 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
   const [purpose, setPurpose] = useState(
     existingAllocations[0]?.fundId || (funds.length === 1 ? funds[0].id : ''),
   );
-  const allocated = split
-    ? Object.values(allocationValues).reduce((total, value) => total + (Number(value) || 0), 0)
-    : purpose || !editIncome
-      ? Number(values.totalAmount) || 0
-      : 0;
+  const allocated = simple
+    ? Number(values.totalAmount) || 0
+    : split
+      ? Object.values(allocationValues).reduce((total, value) => total + (Number(value) || 0), 0)
+      : purpose || !editIncome
+        ? Number(values.totalAmount) || 0
+        : 0;
   const remaining = (Number(values.totalAmount) || 0) - allocated;
   const valid =
     isPositive(values.totalAmount) &&
@@ -328,13 +340,13 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
       tone="income"
     >
       <form onSubmit={save}>
-        {editIncome && (
+        {editIncome && !simple && (
           <p className="income-edit-notice">
             You are editing the full receipt of {money(editIncome.totalAmount)} and all its fund
             allocations, including any archived funds.
           </p>
         )}
-        <div className="remit-layout">
+        <div className={simple ? undefined : 'remit-layout'}>
           <div>
             <Field label="FROM">
               <input
@@ -378,68 +390,70 @@ function RemittanceForm({ data, funds, editIncome, busy, error, onBack, onSubmit
               </div>
             </details>
           </div>
-          <div className={funds.length ? 'split-box' : 'automatic-fund-note'}>
-            {funds.length > 0 && <h3>GIVE IT A JOB</h3>}
-            {funds.length ? (
-              <>
-                <ComicSelect
-                  label="PURPOSE"
-                  value={purpose}
-                  disabled={split}
-                  onChange={setPurpose}
-                  options={[
-                    ['', 'All in One Fund (automatic)'],
-                    ...funds.map((fund) => [
-                      fund.id,
-                      `${fund.name}${fund.archived ? ' (archived)' : ''}`,
-                    ]),
-                  ]}
-                />
-                {!editIncome && (
-                  <p className="automatic-fund-hint">
-                    Choose All in One Fund for automatic allocation, or pick a fund below.
-                  </p>
-                )}
-                <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
-                  {split ? '← USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
-                </button>
-                {split &&
-                  funds.map((fund) => (
-                    <Field key={fund.id} label={fund.name}>
-                      <AmountInput
-                        type="number"
-                        min="0"
-                        step="1"
-                        inputMode="decimal"
-                        value={allocationValues[fund.id] || ''}
-                        onChange={(e) =>
-                          setAllocationValues({
-                            ...allocationValues,
-                            [fund.id]: e.target.value,
-                          })
-                        }
-                        placeholder="0"
-                      />
-                    </Field>
-                  ))}
-              </>
-            ) : (
-              <p>Your money will go into a new All in One Fund automatically.</p>
-            )}
-            {funds.length > 0 && (
-              <>
-                <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
-                  <span>ALLOCATED</span>
-                  <strong>{money(allocated)}</strong>
-                </div>
-                <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
-                  <span>UNALLOCATED</span>
-                  <strong>{money(remaining)}</strong>
-                </div>
-                <small>Allocate the complete amount before saving.</small>
-              </>
-            )}
-          </div>
+          {!simple && (
+            <div className={funds.length ? 'split-box' : 'automatic-fund-note'}>
+              {funds.length > 0 && <h3>GIVE IT A JOB</h3>}
+              {funds.length ? (
+                <>
+                  <ComicSelect
+                    label="PURPOSE"
+                    value={purpose}
+                    disabled={split}
+                    onChange={setPurpose}
+                    options={[
+                      ['', 'All in One Fund (automatic)'],
+                      ...funds.map((fund) => [
+                        fund.id,
+                        `${fund.name}${fund.archived ? ' (archived)' : ''}`,
+                      ]),
+                    ]}
+                  />
+                  {!editIncome && (
+                    <p className="automatic-fund-hint">
+                      Choose All in One Fund for automatic allocation, or pick a fund below.
+                    </p>
+                  )}
+                  <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
+                    {split ? '← USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
+                  </button>
+                  {split &&
+                    funds.map((fund) => (
+                      <Field key={fund.id} label={fund.name}>
+                        <AmountInput
+                          type="number"
+                          min="0"
+                          step="1"
+                          inputMode="decimal"
+                          value={allocationValues[fund.id] || ''}
+                          onChange={(e) =>
+                            setAllocationValues({
+                              ...allocationValues,
+                              [fund.id]: e.target.value,
+                            })
+                          }
+                          placeholder="0"
+                        />
+                      </Field>
+                    ))}
+                </>
+              ) : (
+                <p>Your money will go into a new All in One Fund automatically.</p>
+              )}
+              {funds.length > 0 && (
+                <>
+                  <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
+                    <span>ALLOCATED</span>
+                    <strong>{money(allocated)}</strong>
+                  </div>
+                  <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
+                    <span>UNALLOCATED</span>
+                    <strong>{money(remaining)}</strong>
+                  </div>
+                  <small>Allocate the complete amount before saving.</small>
+                </>
+              )}
+            </div>
+          )}
         </div>
         {remaining < 0 && (
           <p className="form-error">Your split is {money(-remaining)} over the amount received.</p>

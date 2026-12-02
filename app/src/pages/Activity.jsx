@@ -153,15 +153,19 @@ export default function Activity() {
                 onChange={(event) => set('search', event.target.value)}
               />
             </label>
-            <ComicSelect
-              label="FUND"
-              value={filters.fund}
-              onChange={(value) => set('fund', value)}
-              options={[
-                ['all', 'All Funds'],
-                ...data.funds.filter((fund) => !fund.archived).map((fund) => [fund.id, fund.name]),
-              ]}
-            />
+            {data.fundsEnabled !== false && (
+              <ComicSelect
+                label="FUND"
+                value={filters.fund}
+                onChange={(value) => set('fund', value)}
+                options={[
+                  ['all', 'All Funds'],
+                  ...data.funds
+                    .filter((fund) => !fund.archived)
+                    .map((fund) => [fund.id, fund.name]),
+                ]}
+              />
+            )}
             <ComicSelect
               label="CATEGORY"
               value={filters.category}

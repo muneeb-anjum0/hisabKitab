@@ -17,6 +17,7 @@ const EMPTY_DATA = {
   recurringRules: [],
   spendingLimitPercent: 70,
   darkMode: false,
+  fundsEnabled: true,
 };
 const SYSTEM_CATEGORIES = [
   ['food', 'Food', '●'],

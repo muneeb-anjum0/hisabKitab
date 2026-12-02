@@ -14,7 +14,9 @@ export default function CompactTransactionRow({ item, funds, onOpen, onEdit, onD
       ? `${source?.name || 'Unknown fund'} → ${destination?.name || 'Unknown fund'}`
       : item.type === 'income'
         ? 'Money received'
-        : fund?.name || 'Unknown fund';
+        : item.type === 'historicalTransfer'
+          ? 'Previous fund transfer'
+          : fund?.name || 'Unknown fund';
   return (
     <article className={`activity-entry activity-entry-${item.type}`}>
       <button
@@ -84,7 +86,9 @@ export function TransactionDetails({ item, funds, categories, paidFromLabel, onC
             ? 'MONEY RECEIVED'
             : item.type === 'transfer'
               ? 'TRANSFER'
-              : 'EXPENSE'}
+              : item.type === 'historicalTransfer'
+                ? 'PREVIOUS FUND TRANSFER'
+                : 'EXPENSE'}
         </small>
         <strong>{item.type === 'transfer' ? 'Transfer' : item.description}</strong>
         <b>

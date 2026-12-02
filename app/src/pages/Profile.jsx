@@ -1,3 +1,4 @@
+import EraseLedgerDialog from '../components/common/EraseLedgerDialog';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/auth';
@@ -10,6 +11,7 @@ import NayaPaySettings from '../components/common/NayaPaySettings';
 
 export default function Profile() {
   const auth = useAuth();
+  const [eraseOpen, setEraseOpen] = useState(false);
   const data = useData();
   const [category, setCategory] = useState('');
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -205,6 +207,17 @@ export default function Profile() {
             <b>OPEN →</b>
           </Link>
         </div>
+        <div className="panel settings">
+          <button
+            type="button"
+            className="recurring-link"
+            aria-haspopup="dialog"
+            onClick={() => setEraseOpen(true)}
+          >
+            <span>MASTER DELETE</span>
+            <b>OPEN →</b>
+          </button>
+        </div>
         <div className="panel pwa-note web-install-note">
           <b>PUT IT IN YOUR POCKET</b>
           <p>
@@ -213,6 +226,7 @@ export default function Profile() {
           </p>
         </div>
       </section>
+      {eraseOpen && <EraseLedgerDialog master onClose={() => setEraseOpen(false)} />}
       {confirmLogout && (
         <Modal
           title="LOG OUT?"

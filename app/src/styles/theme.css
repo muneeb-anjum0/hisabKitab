@@ -535,6 +535,10 @@ html[data-theme='dark'] .empty p {
   color: var(--ink);
   font: 900 17px var(--display);
 }
+button.recurring-link {
+  width: 100%;
+  text-align: start;
+}
 .recurring-link b,
 .recurring-create summary span {
   font: 800 10px var(--utility);
@@ -927,17 +931,10 @@ html[data-theme='dark'] .quick-grid button.quick-transfer {
   font-size: 12px;
   line-height: 1.4;
 }
-.archived-notice {
+.archived-restore-action {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin: 12px 0;
-  padding: 12px;
-  border: 2px solid var(--ink);
-}
-.archived-notice span {
-  flex: 1 1 180px;
+  justify-content: center;
+  padding-block: 20px 26px;
 }
 .restore-fund-inline {
   position: relative;
@@ -981,8 +978,7 @@ html[data-theme='dark'] .fund-header-controls button:nth-child(3) {
 html[data-theme='dark'] .modal .modal-heading {
   background: #101010;
 }
-html[data-theme='dark']
-  :is(.automatic-fund-note, .income-edit-notice, .recurring-fund-hint, .archived-notice) {
+html[data-theme='dark'] :is(.automatic-fund-note, .income-edit-notice, .recurring-fund-hint) {
   background: #151a17;
   color: #f5f3ec;
 }
@@ -1337,4 +1333,113 @@ html[data-theme='dark'] .fund-clean-card.has-open-fund-menu .fund-menu button.fu
   color: #151515;
   border-color: #151515;
   box-shadow: 2px 2px 0 #151515;
+}
+
+.confirm-actions.erase-ledger-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.archive-management {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px 12px;
+  border: 1px solid currentColor;
+}
+.archive-management legend {
+  font-weight: 800;
+}
+.archive-management label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.archive-management .ink-button {
+  justify-self: start;
+}
+
+.archive-management label {
+  padding: 5px 9px;
+  border: 2px solid currentColor;
+  box-shadow: 2px 2px 0 currentColor;
+  cursor: pointer;
+}
+.archive-management label:has(input:checked) {
+  background: var(--yellow);
+  color: #171511;
+}
+.archive-management input[type='radio'] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+}
+.archive-management input:checked::before {
+  content: '✓';
+  font: bold 13px/1 sans-serif;
+}
+
+.archive-management .archive-review {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 0.8rem;
+  box-shadow: 2px 2px 0 var(--yellow);
+}
+
+.fund-detail-hero.summary-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.fund-detail-hero > div:first-child {
+  position: relative;
+  padding-inline-end: 36px;
+}
+.fund-detail-hero > #fund-summary-balance[hidden] {
+  display: none;
+}
+.fund-summary-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.fund-summary-toggle b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid currentColor;
+  font: 800 16px var(--utility);
+}
+
+.daily-safe-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily-safe-off {
+  background: var(--paper);
+}
+.daily-safe-off :is(.daily-safe-caption, strong, p, button:disabled) {
+  opacity: 0.58;
+  filter: grayscale(1);
+}
+
+.funds-title .funds-mode-description {
+  margin: 16px 0 0;
 }

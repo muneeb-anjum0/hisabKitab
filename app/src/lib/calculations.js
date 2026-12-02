@@ -28,7 +28,7 @@ export function collapseTransferPairs(transactions) {
   const regular = [];
   const transfers = new Map();
   transactions.forEach((item) => {
-    if (item.type !== 'transfer') {
+    if (!['transfer', 'historicalTransfer'].includes(item.type)) {
       regular.push(item);
       return;
     }
@@ -36,7 +36,8 @@ export function collapseTransferPairs(transactions) {
       item.linkId ||
       (item.counterpartyId ? [item.id, item.counterpartyId].sort().join(':') : item.id);
     const current = transfers.get(pairKey);
-    if (!current || isTransferOut(item)) transfers.set(pairKey, item);
+    if (!current || isTransferOut(item) || item.transferDirection === 'out')
+      transfers.set(pairKey, item);
   });
   return [...regular, ...transfers.values()];
 }
