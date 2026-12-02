@@ -65,16 +65,6 @@ export default function Activity() {
         ]),
     [recordedMonths, selectedMonth],
   );
-  const lotsByFund = useMemo(
-    () =>
-      new Map(
-        data.funds.map((fund) => [
-          fund.id,
-          moneyLotSummary(fund.id, data.allocations, data.remittances, data.transactions).lots,
-        ]),
-      ),
-    [data.allocations, data.funds, data.remittances, data.transactions],
-  );
   const items = useMemo(() => {
     const search = deferredSearch.toLowerCase();
     return activeFundActivity(
@@ -192,13 +182,22 @@ export default function Activity() {
       <section className="panel ledger-panel activity-ledger">
         {items.length ? (
           items.map((item) => {
-            const paidFromLabel = moneyLotUsageLabel(item, lotsByFund.get(item.fundId) || []);
             return (
               <CompactTransactionRow
                 key={item.id}
                 item={item}
                 funds={data.funds}
-                onOpen={() => setSelectedEntry({ item, paidFromLabel })}
+                onOpen={() => {
+                  const lots = item.lotUsages?.length
+                    ? moneyLotSummary(
+                        item.fundId,
+                        data.allocations,
+                        data.remittances,
+                        data.transactions,
+                      ).lots
+                    : [];
+                  setSelectedEntry({ item, paidFromLabel: moneyLotUsageLabel(item, lots) });
+                }}
                 onEdit={
                   item.type === 'income'
                     ? () =>

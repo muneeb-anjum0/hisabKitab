@@ -164,11 +164,25 @@ export function unallocatedTotal(remittances, allocations) {
 }
 
 export function portfolioTotals(funds, allocations, transactions, remittances = []) {
+  const groupByFund = (entries) => {
+    const groups = new Map();
+    for (const entry of entries) {
+      if (!groups.has(entry.fundId)) groups.set(entry.fundId, []);
+      groups.get(entry.fundId).push(entry);
+    }
+    return groups;
+  };
+  const allocationsByFund = groupByFund(allocations);
+  const transactionsByFund = groupByFund(transactions);
   const rows = funds
     .filter((fund) => !fund.archived)
     .map((fund) => ({
       ...fund,
-      ...fundTotals(fund.id, allocations, transactions),
+      ...fundTotals(
+        fund.id,
+        allocationsByFund.get(fund.id) || [],
+        transactionsByFund.get(fund.id) || [],
+      ),
     }));
   return {
     funds: rows,

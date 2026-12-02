@@ -63,6 +63,7 @@ export function DataProvider({ children }) {
   const reorderQueue = useRef(Promise.resolve());
   const reorderVersion = useRef(0);
   const refreshInFlight = useRef(null);
+  const refreshInterval = useRef(NATIVE_REFRESH_TTL);
   const remoteSyncedAt = useRef(0);
   const lastRecurringCheck = useRef('');
   const importingNayaPay = useRef(false);
@@ -80,7 +81,18 @@ export function DataProvider({ children }) {
         lastRecurringCheck.current = '';
         return;
       }
-      const cacheEntry = readLedgerCacheEntry(user.uid);
+      const native = window.Capacitor?.isNativePlatform?.() === true;
+      const today = localISO();
+      if (
+        !forceServer &&
+        native &&
+        loadedUserIdRef.current === user.uid &&
+        lastRecurringCheck.current === today &&
+        Date.now() - remoteSyncedAt.current < refreshInterval.current
+      )
+        return;
+      const cacheEntry =
+        loadedUserIdRef.current === user.uid ? null : readLedgerCacheEntry(user.uid);
       const cached = cacheEntry?.data;
       remoteSyncedAt.current = Math.max(
         remoteSyncedAt.current,
@@ -101,21 +113,22 @@ export function DataProvider({ children }) {
         setLoading(false);
         return;
       }
-      const native = window.Capacitor?.isNativePlatform?.() === true;
       if (
         !forceServer &&
         native &&
         cached &&
-        Date.now() - remoteSyncedAt.current < NATIVE_REFRESH_TTL
-      )
+        Date.now() - remoteSyncedAt.current < NATIVE_REFRESH_TTL &&
+        (!cached.recurringRules?.length || localISO(new Date(remoteSyncedAt.current)) === today)
+      ) {
+        lastRecurringCheck.current = today;
         return;
+      }
       if (!cached && loadedUserIdRef.current !== user.uid) setLoading(true);
       if (refreshInFlight.current) return refreshInFlight.current;
       const request = withTimeout(api.loadUserData(user.uid));
       refreshInFlight.current = request;
       try {
         let freshData = await request;
-        const today = localISO();
         if (lastRecurringCheck.current !== today && freshData.recurringRules?.length) {
           lastRecurringCheck.current = today;
           try {
@@ -134,9 +147,12 @@ export function DataProvider({ children }) {
             });
           }
         }
+        lastRecurringCheck.current = today;
+        refreshInterval.current = freshData.funds.some((fund) => fund.type === 'shared')
+          ? NATIVE_REFRESH_TTL
+          : 10 * 60 * 1000;
         remoteSyncedAt.current = Date.now();
         setData(freshData);
-        writeLedgerCache(user.uid, freshData, remoteSyncedAt.current);
         setError('');
       } catch (loadError) {
         console.error(loadError);

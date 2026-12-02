@@ -44,40 +44,49 @@ export function activeFundActivity(
     const { sourceFundId, destinationFundId } = transferFundIds(item);
     return active.has(sourceFundId) && active.has(destinationFundId);
   });
-  const income = remittances.flatMap((item) => {
-    const selected = allocations.filter(
-      (allocation) =>
-        allocation.remittanceId === item.id &&
-        active.has(allocation.fundId) &&
-        (fundFilter === 'all' || allocation.fundId === fundFilter),
-    );
-    return selected.length
+  const allocatedByReceipt = new Map();
+  for (const allocation of allocations) {
+    if (
+      !active.has(allocation.fundId) ||
+      (fundFilter !== 'all' && allocation.fundId !== fundFilter)
+    )
+      continue;
+    const previous = allocatedByReceipt.get(allocation.remittanceId) ?? 0;
+    allocatedByReceipt.set(allocation.remittanceId, previous + Number(allocation.amount || 0));
+  }
+  const income = remittances.flatMap((item) =>
+    allocatedByReceipt.has(item.id)
       ? [
           {
             ...item,
             originalAmount: Number(item.totalAmount || 0),
-            totalAmount: selected.reduce(
-              (total, allocation) => total + Number(allocation.amount || 0),
-              0,
-            ),
+            totalAmount: allocatedByReceipt.get(item.id),
           },
         ]
-      : [];
-  });
+      : [],
+  );
   return activityItems(visible, income);
 }
 
 // Use the same active-fund view on Home and Activity, including split receipts.
 export function activeMonthlyTotals(month, transactions, remittances, allocations, funds) {
-  const items = activeFundActivity(transactions, remittances, allocations, funds).filter((item) =>
-    String(item.activityDate || '').startsWith(month),
+  const active = new Set(funds.filter((fund) => !fund.archived).map((fund) => fund.id));
+  const monthReceipts = new Set(
+    remittances
+      .filter((row) => String(row.receivedAt || '').startsWith(month))
+      .map((row) => row.id),
   );
-  return {
-    received: items
-      .filter((item) => item.type === 'income')
-      .reduce((sum, item) => sum + Number(item.amount || 0), 0),
-    spent: items
-      .filter((item) => item.type === 'expense')
-      .reduce((sum, item) => sum + Number(item.amount || 0), 0),
-  };
+  let received = 0;
+  let spent = 0;
+  for (const row of allocations)
+    if (active.has(row.fundId) && monthReceipts.has(row.remittanceId))
+      received += Number(row.amount || 0);
+  for (const row of transactions)
+    if (
+      row.type === 'expense' &&
+      active.has(row.fundId) &&
+      String(row.date || '').startsWith(month)
+    )
+      spent += Number(row.amount || 0);
+  return { received, spent };
 }
