@@ -8,6 +8,26 @@ HisabKitab is a comic-styled Android money manager for Pakistani rupees. Record 
 
 The website introduces the app and links to its Android download. The application itself runs in the APK. The latest published release may not yet include changes on the `main` branch.
 
+## Screenshots
+
+<p>
+  <img src="website/screenshots/home-light.webp" alt="Home · Light in HisabKitab" width="155" />
+  <img src="website/screenshots/activity-light.webp" alt="Transactions · Light in HisabKitab" width="155" />
+  <img src="website/screenshots/funds-light.webp" alt="Funds · Light in HisabKitab" width="155" />
+</p>
+
+[Browse all 20 screenshots](https://hisabkitab-a0c26.web.app/screenshots.html)
+
+## Screenshots
+
+<p>
+  <img src="website/screenshots/home-light.webp" alt="Home · Light in HisabKitab" width="155" />
+  <img src="website/screenshots/activity-light.webp" alt="Transactions · Light in HisabKitab" width="155" />
+  <img src="website/screenshots/funds-light.webp" alt="Funds · Light in HisabKitab" width="155" />
+</p>
+
+[Browse all 20 screenshots](https://hisabkitab-a0c26.web.app/screenshots.html)
+
 ## What you can do
 
 - See your available balance, this month's income and spending, and add an expense from the home screen.

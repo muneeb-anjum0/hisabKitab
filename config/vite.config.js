@@ -46,6 +46,10 @@ export default defineConfig(({ mode }) => ({
     target: 'es2020',
     sourcemap: false,
     rollupOptions: {
+      input:
+        mode === 'android'
+          ? resolve('app/index.html')
+          : [resolve('website/index.html'), resolve('website/screenshots.html')],
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
