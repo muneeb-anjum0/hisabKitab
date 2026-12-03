@@ -10,23 +10,49 @@ The website introduces the app and links to its Android download. The applicatio
 
 ## Screenshots
 
-<p>
-  <img src="website/screenshots/home-light.webp" alt="Home · Light in HisabKitab" width="155" />
-  <img src="website/screenshots/activity-light.webp" alt="Transactions · Light in HisabKitab" width="155" />
-  <img src="website/screenshots/funds-light.webp" alt="Funds · Light in HisabKitab" width="155" />
-</p>
+[See the screenshots on the website](https://hisabkitab-a0c26.web.app/#screenshots)
 
-[Browse all 20 screenshots](https://hisabkitab-a0c26.web.app/screenshots.html)
-
-## Screenshots
+### Light theme
 
 <p>
-  <img src="website/screenshots/home-light.webp" alt="Home · Light in HisabKitab" width="155" />
-  <img src="website/screenshots/activity-light.webp" alt="Transactions · Light in HisabKitab" width="155" />
-  <img src="website/screenshots/funds-light.webp" alt="Funds · Light in HisabKitab" width="155" />
+  <img src="website/screenshots/home-light.webp" alt="Home · Light in HisabKitab" width="150" />
+  <img src="website/screenshots/quick-actions-light.webp" alt="Quick actions · Light in HisabKitab" width="150" />
+  <img src="website/screenshots/add-expense.webp" alt="Add an expense in HisabKitab" width="150" />
+  <img src="website/screenshots/funds-light.webp" alt="Funds · Light in HisabKitab" width="150" />
 </p>
 
-[Browse all 20 screenshots](https://hisabkitab-a0c26.web.app/screenshots.html)
+<p>
+  <img src="website/screenshots/create-fund.webp" alt="Create a fund in HisabKitab" width="150" />
+  <img src="website/screenshots/funds-off.webp" alt="Funds mode off in HisabKitab" width="150" />
+  <img src="website/screenshots/activity-light.webp" alt="Transactions · Light in HisabKitab" width="150" />
+  <img src="website/screenshots/activity-filters.webp" alt="Transaction filters in HisabKitab" width="150" />
+</p>
+
+<p>
+  <img src="website/screenshots/activity-month.webp" alt="Transaction month picker in HisabKitab" width="150" />
+  <img src="website/screenshots/recap.webp" alt="Monthly recap in HisabKitab" width="150" />
+  <img src="website/screenshots/recap-breakdown.webp" alt="Spending breakdown in HisabKitab" width="150" />
+  <img src="website/screenshots/profile-light.webp" alt="Profile · Light in HisabKitab" width="150" />
+</p>
+
+<p>
+  <img src="website/screenshots/recurring.webp" alt="Recurring money in HisabKitab" width="150" />
+  <img src="website/screenshots/nayapay.webp" alt="NayaPay auto-log in HisabKitab" width="150" />
+</p>
+
+### AMOLED theme
+
+<p>
+  <img src="website/screenshots/sign-in.webp" alt="Sign in · AMOLED in HisabKitab" width="150" />
+  <img src="website/screenshots/home-dark.webp" alt="Home · AMOLED in HisabKitab" width="150" />
+  <img src="website/screenshots/quick-actions-dark.webp" alt="Quick actions · AMOLED in HisabKitab" width="150" />
+  <img src="website/screenshots/funds-dark.webp" alt="Funds · AMOLED in HisabKitab" width="150" />
+</p>
+
+<p>
+  <img src="website/screenshots/activity-dark.webp" alt="Transactions · AMOLED in HisabKitab" width="150" />
+  <img src="website/screenshots/profile-dark.webp" alt="Profile · AMOLED in HisabKitab" width="150" />
+</p>
 
 ## What you can do
 
