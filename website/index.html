@@ -34,7 +34,7 @@
         <a class="brand" href="/" aria-label="HisabKitab home"
           >HISAB<span class="brand-accent">KITAB!</span></a
         >
-        <span class="header-note">EVERY RUPEE HAS A JOB <span aria-hidden="true">✳</span></span>
+        <a class="gallery-link" href="/screenshots.html">App screenshots</a>
       </header>
 
       <main>
@@ -42,13 +42,18 @@
           <div class="hero-copy">
             <span class="eyebrow">YOUR MONEY. YOUR RULES. YOUR BOOK.</span>
             <h1 id="hero-title">
-              EVERY <span>RUPEE</span><br />HAS A JOB<span class="period">.</span>
+              EVERY <span>RUPEE</span><br />HAS A JOB<span class="period"
+                >.</span
+              >
             </h1>
             <p class="intro">
-              Your money, without the mystery. A comic-styled money manager made for real life in
-              Pakistan.
+              Your money, without the mystery. A comic-styled money manager made
+              for real life in Pakistan.
             </p>
-            <div class="feature-grid" aria-label="What you can do with HisabKitab">
+            <div
+              class="feature-grid"
+              aria-label="What you can do with HisabKitab"
+            >
               <span><b>01</b> Give money a home in color-coded funds</span>
               <span><b>02</b> Track spending, income &amp; transfers</span>
               <span><b>03</b> See monthly books &amp; export to Excel</span>
@@ -66,17 +71,28 @@
             </div>
           </div>
 
-          <div class="hero-art" aria-label="Illustration of a HisabKitab money ledger">
+          <div
+            class="hero-art"
+            aria-label="Illustration of a HisabKitab money ledger"
+          >
             <div class="ledger-stack">
               <div class="burst burst-one" aria-hidden="true">+Rs</div>
               <div class="ledger-card">
                 <div class="ledger-top">
                   <span>HISAB KITAB / THE MONEY BOOK</span><span>01—04</span>
                 </div>
-                <div class="ledger-heading">MAKE IT<br /><em>MAKE SENSE.</em></div>
-                <div class="ledger-line"><span>MONEY IN</span><strong>Rs. 50,000</strong></div>
-                <div class="ledger-line"><span>GIVE IT A JOB</span><strong>4 FUNDS</strong></div>
-                <div class="ledger-line"><span>KNOW WHAT'S LEFT</span><strong>ALWAYS.</strong></div>
+                <div class="ledger-heading">
+                  MAKE IT<br /><em>MAKE SENSE.</em>
+                </div>
+                <div class="ledger-line">
+                  <span>MONEY IN</span><strong>Rs. 50,000</strong>
+                </div>
+                <div class="ledger-line">
+                  <span>GIVE IT A JOB</span><strong>4 FUNDS</strong>
+                </div>
+                <div class="ledger-line">
+                  <span>KNOW WHAT'S LEFT</span><strong>ALWAYS.</strong>
+                </div>
                 <div class="ledger-bottom">
                   <span>NO MYSTERY.</span><span>JUST YOUR MONEY, CLEARLY.</span>
                 </div>
@@ -88,8 +104,12 @@
       </main>
 
       <footer>
-        <span>© 2026 HISABKITAB</span><span>MADE FOR MONEY THAT MAKES SENSE.</span
-        ><a href="https://github.com/muneeb-anjum0/hisabKitab" target="_blank" rel="noreferrer"
+        <span>© 2026 HISABKITAB</span
+        ><span>MADE FOR MONEY THAT MAKES SENSE.</span
+        ><a
+          href="https://github.com/muneeb-anjum0/hisabKitab"
+          target="_blank"
+          rel="noreferrer"
           >GITHUB ↗</a
         >
       </footer>
@@ -97,35 +117,37 @@
     <iframe name="apk-download" title="APK download" hidden></iframe>
     <script>
       window.addEventListener(
-        'load',
+        "load",
         async () => {
           if (document.fonts?.load) {
             await Promise.allSettled([
-              document.fonts.load('900 100px Barlow'),
-              document.fonts.load('700 24px Barlow'),
-              document.fonts.load('400 16px Mono'),
+              document.fonts.load("900 100px Barlow"),
+              document.fonts.load("700 24px Barlow"),
+              document.fonts.load("400 16px Mono"),
             ]);
             await document.fonts.ready;
           }
           requestAnimationFrame(() =>
-            requestAnimationFrame(() => document.documentElement.classList.add('page-ready')),
+            requestAnimationFrame(() =>
+              document.documentElement.classList.add("page-ready"),
+            ),
           );
         },
         { once: true },
       );
-      if ('serviceWorker' in navigator) {
+      if ("serviceWorker" in navigator) {
         navigator.serviceWorker
           .getRegistrations()
           .then((registrations) =>
             registrations.forEach((registration) => registration.unregister()),
           );
       }
-      if ('caches' in window) {
+      if ("caches" in window) {
         caches
           .keys()
           .then((keys) =>
             keys
-              .filter((key) => key.startsWith('hisabkitab-'))
+              .filter((key) => key.startsWith("hisabkitab-"))
               .forEach((key) => caches.delete(key)),
           );
       }
