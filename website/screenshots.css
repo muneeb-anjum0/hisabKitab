@@ -1,48 +1,96 @@
-.showcase {
-  display: block;
-  width: min(76rem, 100%);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 5vw, 4rem);
+@media (min-width: 801px) {
+  .hero {
+    min-height: calc(100svh - 76px);
+  }
 }
 
-.showcase h1 {
-  margin: 0 0 1.5rem;
+.showcase {
+  width: min(85rem, 100%);
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 5vw, 4rem) 4rem;
+}
+
+.showcase h2 {
+  margin: 0 0 1.25rem;
   font:
     900 clamp(2.5rem, 7vw, 5rem)/1 Barlow,
     sans-serif;
   text-transform: uppercase;
 }
 
-.screenshot-grid {
+.screenshot-section {
+  --panel: #fffaf0;
+  --ink: #171717;
+  --accent: #f9da34;
+  margin-bottom: 1.75rem;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 5px 5px #171717;
+}
+
+.screenshot-section--amoled {
+  --panel: #171717;
+  --ink: #fffaf0;
+  --accent: #c8b5ef;
+  box-shadow:
+    5px 5px #171717,
+    0 0 0 2px #171717;
+}
+
+.screenshot-section h3 {
+  display: table;
+  margin: 1rem 1rem 0;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid #171717;
+  background: var(--accent);
+  color: #171717;
+  font:
+    900 1.35rem/1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.screenshot-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: clamp(0.75rem, 2.4vw, 1.5rem);
-}
-
-.screenshot-grid figure {
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(10rem, 55vw, 15rem);
+  gap: 1rem;
   margin: 0;
-  border: 3px solid #171717;
-  background: #fff;
-  box-shadow: 4px 4px #171717;
+  padding: 1rem 1rem 1.25rem;
+  overflow-x: auto;
+  scroll-padding-inline: 1rem;
+  scroll-snap-type: x proximity;
+  list-style: none;
 }
 
-.screenshot-grid img {
+.screenshot-strip:focus-visible {
+  outline: 2px dashed currentColor;
+  outline-offset: -5px;
+}
+
+.screenshot-strip li {
+  scroll-snap-align: start;
+}
+
+.screenshot-strip figure {
+  height: 100%;
+  margin: 0;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px var(--ink);
+}
+
+.screenshot-strip img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.screenshot-grid figcaption {
-  padding: 0.55rem 0.65rem;
-  border-top: 2px solid #171717;
-  background: #f9da34;
+.screenshot-strip figcaption {
+  padding: 0.45rem 0.6rem;
+  border-top: 2px solid var(--ink);
   font:
-    700 1.05rem/1.15 Barlow,
+    700 1.15rem/1.1 Barlow,
     sans-serif;
-}
-
-@media (max-width: 32rem) {
-  .screenshot-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
