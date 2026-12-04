@@ -93,8 +93,6 @@ body {
 }
 main {
   flex: 1;
-  display: grid;
-  min-height: 0;
 }
 .hero {
   display: grid;
