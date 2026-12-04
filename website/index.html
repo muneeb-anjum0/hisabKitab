@@ -112,9 +112,30 @@
             class="screenshot-section screenshot-section--light"
             aria-labelledby="screenshots-light"
           >
-            <h3 id="screenshots-light">Light theme</h3>
+            <div class="screenshot-heading">
+              <h3 id="screenshots-light">Light theme</h3>
+              <div class="screenshot-controls" hidden>
+                <button
+                  type="button"
+                  data-scroll="-1"
+                  aria-controls="strip-light"
+                  aria-label="Previous Light screenshots"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  data-scroll="1"
+                  aria-controls="strip-light"
+                  aria-label="More Light screenshots"
+                >
+                  More →
+                </button>
+              </div>
+            </div>
             <ul
               class="screenshot-strip"
+              id="strip-light"
               tabindex="0"
               aria-labelledby="screenshots-light"
             >
@@ -306,9 +327,30 @@
             class="screenshot-section screenshot-section--amoled"
             aria-labelledby="screenshots-amoled"
           >
-            <h3 id="screenshots-amoled">AMOLED theme</h3>
+            <div class="screenshot-heading">
+              <h3 id="screenshots-amoled">AMOLED theme</h3>
+              <div class="screenshot-controls" hidden>
+                <button
+                  type="button"
+                  data-scroll="-1"
+                  aria-controls="strip-amoled"
+                  aria-label="Previous AMOLED screenshots"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  data-scroll="1"
+                  aria-controls="strip-amoled"
+                  aria-label="More AMOLED screenshots"
+                >
+                  More →
+                </button>
+              </div>
+            </div>
             <ul
               class="screenshot-strip"
+              id="strip-amoled"
               tabindex="0"
               aria-labelledby="screenshots-amoled"
             >
@@ -444,5 +486,6 @@
           );
       }
     </script>
+    <script type="module" src="/screenshots.js"></script>
   </body>
 </html>

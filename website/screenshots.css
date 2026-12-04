@@ -40,7 +40,7 @@
 
 .screenshot-section h3 {
   display: table;
-  margin: 1rem 1rem 0;
+  margin: 0;
   padding: 0.35rem 0.75rem;
   border: 2px solid #171717;
   background: var(--accent);
@@ -93,4 +93,41 @@
   font:
     700 1.15rem/1.1 Barlow,
     sans-serif;
+}
+
+.screenshot-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1rem 0;
+}
+
+.screenshot-controls:not([hidden]) {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.screenshot-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.65rem;
+  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: #171717;
+  box-shadow: 2px 2px var(--ink);
+  font:
+    900 1rem/1 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.screenshot-controls button[aria-disabled="true"] {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: none;
+  opacity: 0.65;
+  cursor: default;
 }
