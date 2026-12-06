@@ -7,7 +7,6 @@ import { Button, Modal } from '../components/comic/Comic';
 import { exportAccountBackup, restoreAccountBackup } from '../services/dataService';
 import { parseAccountBackup } from '../lib/accountBackup';
 import { exportJsonFile } from '../lib/fileExport';
-import NayaPaySettings from '../components/common/NayaPaySettings';
 
 export default function Profile() {
   const auth = useAuth();
@@ -200,7 +199,14 @@ export default function Profile() {
             </div>
           </details>
         </div>
-        <NayaPaySettings />
+        {window.Capacitor?.isNativePlatform?.() && (
+          <div className="panel settings">
+            <Link className="recurring-link" to="/profile/bank-notifications">
+              <span>BANK NOTIFICATIONS</span>
+              <b>OPEN →</b>
+            </Link>
+          </div>
+        )}
         <div className="panel settings">
           <Link className="recurring-link" to="/profile/recurring">
             <span>RECURRING MONEY</span>

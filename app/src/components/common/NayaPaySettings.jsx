@@ -1,129 +1,423 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/auth';
 import { useData } from '../../contexts/data';
-import { Button, ComicSelect } from '../comic/Comic';
+import { Button, ComicSelect, Field, Modal } from '../comic/Comic';
 import { NayaPayImport } from '../../lib/nayapayImport';
+import { normalizeBankRule } from '../../lib/bankRules';
 
 export default function NayaPaySettings() {
   const { user } = useAuth();
   const data = useData();
+  const { bankName } = useParams();
+  const navigate = useNavigate();
   const native = window.Capacitor?.isNativePlatform?.() === true;
-  const funds = useMemo(() => {
-    const ids = new Set(
-      data.memberships
-        .filter((item) => item.userId === user.uid && ['owner', 'editor'].includes(item.role))
-        .map((item) => item.fundId),
-    );
-    return data.funds.filter((fund) => !fund.archived && ids.has(fund.id));
-  }, [data.funds, data.memberships, user.uid]);
   const [status, setStatus] = useState(null);
+  const [rules, setRules] = useState([]);
   const [fundId, setFundId] = useState('');
+  const [dialog, setDialog] = useState(null);
+  const [editIndex, setEditIndex] = useState(null);
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const funds = useMemo(
+    () =>
+      data.funds.filter(
+        (fund) =>
+          !fund.archived &&
+          data.memberships.some(
+            (member) =>
+              member.userId === user.uid &&
+              member.fundId === fund.id &&
+              ['owner', 'editor'].includes(member.role),
+          ),
+      ),
+    [data.funds, data.memberships, user.uid],
+  );
+
   useEffect(() => {
     if (!native) return undefined;
-    let mounted = true;
-    const check = async () => {
+    let active = true;
+    const load = async () => {
       try {
-        const result = await NayaPayImport.status();
-        if (!mounted) return;
+        await NayaPayImport.installDefaults({ owner: user.uid });
+        const result = await NayaPayImport.status({ owner: user.uid });
+        if (!active) return;
         setStatus(result);
-        setFundId((current) => current || (result.owner === user.uid ? result.fundId : '') || '');
-      } catch {
-        if (mounted) setMessage('Could not check notification access.');
+        setRules((result.rules || []).map(normalizeBankRule));
+        setFundId(result.fundId || '');
+      } catch (failure) {
+        if (active) setError(failure.message);
       }
     };
-    check();
-    document.addEventListener('visibilitychange', check);
+    void load();
+    document.addEventListener('visibilitychange', load);
+    window.addEventListener('focus', load);
     return () => {
-      mounted = false;
-      document.removeEventListener('visibilitychange', check);
+      active = false;
+      document.removeEventListener('visibilitychange', load);
+      window.removeEventListener('focus', load);
     };
   }, [native, user.uid]);
-  if (!native) return null;
+
+  const bank = rules.find((rule) => rule.app === bankName);
   const enabled = status?.enabled && status.owner === user.uid;
-  const save = async () => {
+  const persist = async (next) => {
+    await NayaPayImport.saveRules({ rules: next });
+    setRules(next);
+  };
+  const run = async (action) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
     try {
-      setMessage('');
-      await NayaPayImport.configure({ owner: user.uid, fundId });
-      const next = await NayaPayImport.status();
-      setStatus(next);
-      window.dispatchEvent(new Event('hk-nayapay-changed'));
-      if (!next.access) await NayaPayImport.openAccess();
-      else setMessage('NayaPay auto-logging is on for the selected fund.');
-    } catch (error) {
-      setMessage(error.message || 'Could not enable NayaPay auto-logging.');
+      await action();
+    } catch (failure) {
+      setError(failure.message || 'Could not save changes.');
+    } finally {
+      setBusy(false);
     }
   };
+  const close = () => {
+    if (!busy) {
+      setDialog(null);
+      setEditIndex(null);
+      setTitle('');
+      setMessage('');
+      setName('');
+    }
+  };
+  const saveDialog = (event) => {
+    event.preventDefault();
+    void run(async () => {
+      if (dialog === 'bank') {
+        const app = name.trim();
+        if (rules.some((rule) => rule.app.toLowerCase() === app.toLowerCase()))
+          throw new Error('This bank is already added.');
+        if (rules.length >= 30) throw new Error('You can add up to 30 banking apps.');
+        await persist([...rules, { app, expense: [], income: [] }]);
+        navigate('/profile/bank-notifications/' + encodeURIComponent(app));
+      } else {
+        const pattern = { title: title.trim(), message: message.trim() };
+        await persist(
+          rules.map((rule) =>
+            rule.app === bankName
+              ? {
+                  ...rule,
+                  [dialog]:
+                    editIndex === null
+                      ? [...rule[dialog], pattern]
+                      : rule[dialog].map((entry, index) => (index === editIndex ? pattern : entry)),
+                }
+              : rule,
+          ),
+        );
+      }
+      setDialog(null);
+      setEditIndex(null);
+      setTitle('');
+      setMessage('');
+      setName('');
+    });
+  };
+  if (!native) return <p>Bank notifications are available in the Android app.</p>;
   return (
-    <div className="panel settings">
-      <details className="category-settings profile-accordion">
-        <summary role="button">
-          <span>NAYAPAY AUTO-LOG</span>
-          <b>OPEN</b>
-        </summary>
-        <div className="category-settings-body nayapay-settings">
-          <ul className="nayapay-summary">
-            <li>Logs supported NayaPay notifications to your chosen fund.</li>
-            <li>Android grants notification access broadly; HisabKitab only processes NayaPay.</li>
-            <li>Details stay on this device until imported while the app is open and online.</li>
-            <li>Check Activity for accuracy. Fund changes apply to future notifications.</li>
-          </ul>
-          {funds.length ? (
+    <div className="bank-settings">
+      {!status && !error && <p>Loading bank settings…</p>}
+      {bankName ? (
+        bank ? (
+          <>
+            {['expense', 'income'].map((type) => (
+              <section className="bank-pattern-section" key={type}>
+                <h2>{type === 'expense' ? 'Money Spent' : 'Money Received'}</h2>
+                {bank[type].length > 0 && (
+                  <ul className="bank-pattern-list">
+                    {bank[type].map((pattern, index) => (
+                      <li key={index}>
+                        <button
+                          type="button"
+                          className="bank-pattern-preview"
+                          disabled={busy}
+                          aria-label={`View and edit ${pattern.title || pattern.message}`}
+                          onClick={() => {
+                            setError('');
+                            setEditIndex(index);
+                            setTitle(pattern.title);
+                            setMessage(pattern.message);
+                            setDialog(type);
+                          }}
+                        >
+                          <strong>{pattern.title || pattern.message}</strong>
+                          <span>
+                            {pattern.title && pattern.message ? pattern.message : '\u00a0'}
+                          </span>
+                        </button>
+                        <div className="bank-pattern-actions">
+                          <button
+                            type="button"
+                            className="bank-pattern-edit"
+                            disabled={busy}
+                            onClick={() => {
+                              setError('');
+                              setEditIndex(index);
+                              setTitle(pattern.title);
+                              setMessage(pattern.message);
+                              setDialog(type);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="bank-pattern-remove"
+                            disabled={busy}
+                            aria-label={`Remove ${pattern.title || pattern.message}`}
+                            onClick={() =>
+                              void run(() =>
+                                persist(
+                                  rules.map((rule) =>
+                                    rule.app === bankName
+                                      ? {
+                                          ...rule,
+                                          [type]: rule[type].filter(
+                                            (_, position) => position !== index,
+                                          ),
+                                        }
+                                      : rule,
+                                  ),
+                                ),
+                              )
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button
+                  variant="paper"
+                  className="bank-small-button"
+                  disabled={busy}
+                  onClick={() => {
+                    setError('');
+                    setEditIndex(null);
+                    setTitle('');
+                    setMessage('');
+                    setDialog(type);
+                  }}
+                >
+                  + Add
+                </Button>
+              </section>
+            ))}
+            <Button
+              variant="paper"
+              className="bank-small-button bank-delete-button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await persist(rules.filter((rule) => rule.app !== bankName));
+                  navigate('/profile/bank-notifications');
+                })
+              }
+            >
+              Remove bank
+            </Button>
+          </>
+        ) : (
+          status && <p>This bank is no longer in your list.</p>
+        )
+      ) : (
+        <>
+          <nav className="bank-name-list" aria-label="Banking apps">
+            {rules.map((rule) => (
+              <Link
+                key={rule.app}
+                to={'/profile/bank-notifications/' + encodeURIComponent(rule.app)}
+              >
+                <span>{rule.app}</span>
+                <span className="bank-entry-arrow" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 12h16m-6-6 6 6-6 6" />
+                  </svg>
+                </span>
+              </Link>
+            ))}
+          </nav>
+          <Button
+            variant="paper"
+            className="bank-small-button"
+            disabled={!status || busy}
+            onClick={() => {
+              setError('');
+              setDialog('bank');
+            }}
+          >
+            + Add bank
+          </Button>
+          <div className="bank-capture-settings">
             <ComicSelect
-              label="AUTO-LOG TO FUND"
+              label="Save reviewed entries to"
+              disabled={busy}
               value={fundId}
-              onChange={setFundId}
+              onChange={(nextFund) => {
+                if (busy) return;
+                void run(async () => {
+                  await NayaPayImport.saveFund({ owner: user.uid, fundId: nextFund });
+                  setFundId(nextFund);
+                  setStatus(await NayaPayImport.status({ owner: user.uid }));
+                });
+              }}
               placeholder="Pick a fund"
               options={funds.map((fund) => [fund.id, fund.name])}
             />
-          ) : (
-            <p>Create or restore a fund first.</p>
-          )}
-          {enabled && (
-            <p className="nayapay-access-status">
-              {status.access
-                ? 'Notification access is on.'
-                : 'Notification access is off. Open settings and allow HisabKitab access.'}
-            </p>
-          )}
-          <div className="nayapay-actions">
-            <Button
-              type="button"
-              disabled={!funds.some((fund) => fund.id === fundId)}
-              onClick={save}
-            >
-              {enabled ? 'SAVE FUND / CHECK ACCESS' : 'ENABLE NAYAPAY AUTO-LOG'}
-            </Button>
-            {enabled && (
-              <Button
-                type="button"
-                variant="paper"
-                onClick={async () => {
-                  try {
-                    await NayaPayImport.disable();
-                    window.dispatchEvent(new Event('hk-nayapay-changed'));
-                    setStatus(await NayaPayImport.status());
-                    setMessage(
-                      'Auto-logging is off. Previously captured entries may still be imported.',
-                    );
-                  } catch (error) {
-                    setMessage(error.message || 'Could not turn off auto-logging.');
+            {!funds.length && <p>Create or restore a fund first.</p>}
+            <div className="bank-settings-actions">
+              {!enabled && (
+                <Button
+                  className="bank-small-button"
+                  disabled={
+                    !status || busy || !rules.length || !funds.some((fund) => fund.id === fundId)
                   }
-                }}
-              >
-                TURN OFF
-              </Button>
-            )}
-          </div>
-          {status?.overflow && (
-            <p className="form-error">
-              The pending queue is full. Open the app online to process entries; some notifications
-              may have been missed.
+                  onClick={() =>
+                    void run(async () => {
+                      await NayaPayImport.configure({ owner: user.uid, fundId, rules });
+                      const result = await NayaPayImport.status({ owner: user.uid });
+                      setStatus(result);
+                      if (!result.access) await NayaPayImport.openAccess();
+                    })
+                  }
+                >
+                  Enable
+                </Button>
+              )}
+              {enabled && !status.access && (
+                <Button
+                  variant="paper"
+                  className="bank-small-button"
+                  disabled={busy}
+                  onClick={() => void run(() => NayaPayImport.openAccess())}
+                >
+                  Allow notification access
+                </Button>
+              )}
+              {enabled && (
+                <Button
+                  variant="paper"
+                  className="bank-small-button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await NayaPayImport.disable();
+                      setStatus(await NayaPayImport.status({ owner: user.uid }));
+                    })
+                  }
+                >
+                  Turn off
+                </Button>
+              )}
+            </div>
+            <p className="bank-help">
+              {enabled
+                ? status.access
+                  ? 'Bank notifications are currently enabled. Entries wait for your review. Press Turn off to disable capture.'
+                  : 'Notification access is off. Allow access to capture entries, or press Turn off to disable capture.'
+                : 'Bank notifications are off. Choose a fund and press Enable to capture future notifications.'}
             </p>
-          )}
-          {message && <p role="status">{message}</p>}
-        </div>
-      </details>
+          </div>
+        </>
+      )}
+      {error && !dialog && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {dialog && (
+        <Modal
+          title={
+            dialog === 'bank'
+              ? 'Add bank'
+              : dialog === 'expense'
+                ? `${editIndex === null ? 'Add' : 'Edit'} Money Spent`
+                : `${editIndex === null ? 'Add' : 'Edit'} Money Received`
+          }
+          onClose={close}
+        >
+          <form onSubmit={saveDialog}>
+            {dialog === 'bank' ? (
+              <Field label="App name as shown on your phone">
+                <input
+                  value={name}
+                  maxLength={80}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
+            ) : (
+              <>
+                <Field label="Notification title">
+                  <input
+                    value={title}
+                    maxLength={300}
+                    onChange={(event) => setTitle(event.target.value)}
+                  />
+                </Field>
+                <Field label="Notification message">
+                  <textarea
+                    value={message}
+                    maxLength={500}
+                    rows={3}
+                    onChange={(event) => setMessage(event.target.value)}
+                  />
+                </Field>
+                <p className="bank-help">
+                  Two different matching words from this title and message are enough, even if their
+                  order changes. A saved single-word keyword matches that whole word.
+                </p>
+              </>
+            )}
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="bank-settings-actions">
+              <Button
+                className="bank-small-button"
+                type="submit"
+                disabled={
+                  busy ||
+                  (dialog === 'bank'
+                    ? !name.trim()
+                    : title.trim().length < 2 && message.trim().length < 2)
+                }
+              >
+                Save
+              </Button>
+              <Button
+                className="bank-small-button"
+                variant="paper"
+                type="button"
+                disabled={busy}
+                onClick={close}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

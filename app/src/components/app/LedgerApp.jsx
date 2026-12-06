@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import BookOpeningLoader from '../common/BookOpeningLoader';
+import BankNotificationReview from '../common/BankNotificationReview';
 import Nav from '../navigation/Nav';
 import { useData } from '../../contexts/data';
 import { useAuth } from '../../contexts/auth';
@@ -16,6 +17,7 @@ const Dashboard = lazy(() => import('../../pages/Dashboard'));
 const FundDetail = lazy(() => import('../../pages/FundDetail'));
 const Funds = lazy(() => import('../../pages/Funds'));
 const Profile = lazy(() => import('../../pages/Profile'));
+const BankNotifications = lazy(() => import('../../pages/BankNotifications'));
 const Recurring = lazy(() => import('../../pages/Recurring'));
 const QuickAdd = lazy(() => import('../forms/QuickAdd'));
 const Summary = lazy(() => import('../../pages/Summary'));
@@ -153,6 +155,7 @@ export default function LedgerApp() {
         id="main-content"
         tabIndex={-1}
       >
+        <BankNotificationReview />
         {data.error && <DataError message={data.error} onRetry={data.refresh} />}
         {reminderNotice && (
           <div className="reminder-permission-notice" role="status">
@@ -181,8 +184,8 @@ export default function LedgerApp() {
         {nayaPayNotice && (
           <div className="reminder-permission-notice" role="status">
             <span>
-              NayaPay auto-log is on, but notification access is off. No new transactions can be
-              detected.
+              Bank notification review is on, but notification access is off. No new transactions
+              can be detected.
             </span>
             <button
               type="button"
@@ -196,7 +199,7 @@ export default function LedgerApp() {
             <button
               type="button"
               onClick={dismissNayaPayNotice}
-              aria-label="Dismiss NayaPay notice"
+              aria-label="Dismiss bank notification notice"
             >
               ×
             </button>
@@ -210,6 +213,7 @@ export default function LedgerApp() {
             <Route path="/activity" element={<Activity />} />
             <Route path="/summary" element={<Summary />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/bank-notifications/:bankName?" element={<BankNotifications />} />
             <Route path="/profile/recurring" element={<Recurring />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </AnimatedRoutes>

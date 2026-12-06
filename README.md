@@ -6,7 +6,7 @@ HisabKitab is a comic-styled Android money manager for Pakistani rupees. Record 
 
 [Visit the website](https://hisabkitab-a0c26.web.app) · [Download the latest published APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest) · [Report an issue](https://github.com/muneeb-anjum0/hisabKitab/issues)
 
-The website introduces the app and links to its Android download. The application itself runs in the APK. The latest published release may not yet include changes on the `main` branch.
+The website introduces the app and links to its Android download. The application itself runs in the APK. Use the latest release for the current stable Android build.
 
 ## Screenshots
 
@@ -63,14 +63,14 @@ The website introduces the app and links to its Android download. The applicatio
 - Browse transactions by month, search and filter them, and view details. Archived funds' entries are hidden from the Transactions screen until restored. Transfers are hidden if either fund is archived; split income shows the portion allocated to active funds.
 - View monthly and per-fund summaries and export Excel workbooks.
 - Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date; optional Android reminders notify you before an upcoming payment.
-- Optionally use NayaPay notification auto-logging on Android. Choose a fund and enable notification access in Profile. Matching notifications are queued on your device and imported when the app is open and online; review Activity for accuracy. Only the supported NayaPay notification formats are recognized.
+- Configure bank notification review on Android. Add banking app names and separate keywords for money spent and received, choose a fund, and enable notification access in Profile. Matching notifications wait privately on your device until you review and save them. Two distinct matching words are enough, even when wording changes. During review, correct the entry type or description, or save without details. The chosen destination fund stays saved when capture is turned off.
 - Work offline; supported changes are cached and queued for synchronization when connectivity returns.
 
 ## Installing and protecting your data
 
 Download an APK from the releases page and open it on your Android device. Android may ask you to allow installation from the browser or file manager. An update must be signed with the same key as the installed app; otherwise Android requires an uninstall. Sync and export a backup before uninstalling.
 
-NayaPay auto-logging requires Android notification access, which can expose notifications from other apps to HisabKitab; the listener processes only NayaPay notifications. Parsed transaction details are stored privately on the device until imported. Notification delivery and matching are not guaranteed, and distinct or updated notifications may result in duplicates. Review your ledger. Google Play Protect may block internet-sideloaded APKs requesting notification-listener access in certain markets.
+Bank notification review requires Android notification access, which can expose notifications from other apps to HisabKitab. The listener matches the banking app names and keywords you configure. Matches in both direction lists are flagged for review; notifications containing multiple currency amounts are skipped. Parsed transaction details are stored privately on the device until imported. Notification delivery and matching are not guaranteed, and distinct or updated notifications may result in duplicates. Review your ledger. Google Play Protect may block internet-sideloaded APKs requesting notification-listener access in certain markets.
 
 Your account data is stored in Firebase and access to a shared fund is limited to its members. Export a backup from Profile regularly. Restore is intended for the same account into an empty account; the backup reconstructs other members' shared contributions because their private income records are not included.
 

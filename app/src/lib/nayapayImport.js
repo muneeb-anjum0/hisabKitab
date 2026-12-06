@@ -44,7 +44,7 @@ export async function importNayaPayEntry(uid, entry) {
         description: name,
         categoryId: 'other',
         date,
-        note: 'Automatically logged from NayaPay.',
+        note: 'Reviewed bank notification.',
         createdAt,
         updatedAt: createdAt,
       });
@@ -55,7 +55,7 @@ export async function importNayaPayEntry(uid, entry) {
         totalAmount: entry.amount,
         receivedAt: date,
         currency: 'PKR',
-        note: 'Automatically logged from NayaPay.',
+        note: 'Reviewed bank notification.',
         createdAt,
         updatedAt: createdAt,
       });
