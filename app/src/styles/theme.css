@@ -1443,3 +1443,8 @@ html[data-theme='dark'] .fund-clean-card.has-open-fund-menu .fund-menu button.fu
 .funds-title .funds-mode-description {
   margin: 16px 0 0;
 }
+
+html[data-theme='dark'] :is(input, textarea, [contenteditable='true'])::selection {
+  background: #6b9bf0;
+  color: #080a0b;
+}

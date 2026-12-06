@@ -9263,3 +9263,240 @@ html.capacitor-native :is(input, textarea, [contenteditable='true']) {
   font-size: clamp(0.8rem, 3.5vw, 1rem);
   padding-inline: clamp(8px, 3vw, 18px);
 }
+
+.bank-rule {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid var(--ink);
+  margin: 12px 0;
+}
+.bank-rule label {
+  display: grid;
+  gap: 6px;
+}
+.bank-rule input {
+  width: 100%;
+  min-width: 0;
+}
+.bank-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+.bank-notification-text {
+  overflow-wrap: anywhere;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+.bank-rule > div {
+  display: grid;
+  gap: 12px;
+}
+.bank-rule .field {
+  margin: 0;
+}
+.bank-rule .field input {
+  min-height: 44px;
+}
+
+.notification-keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notification-keyword-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+}
+.notification-keyword-list span {
+  overflow-wrap: anywhere;
+}
+.notification-keyword-list button {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+.notification-keywords {
+  display: grid;
+  gap: 8px;
+}
+.notification-keyword-input {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.notification-keyword-input input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.notification-keyword-input .ink-button {
+  flex: none;
+  padding: 8px 14px;
+  min-height: 44px;
+}
+
+.bank-settings {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.bank-name-list {
+  display: grid;
+  gap: 14px;
+}
+.bank-name-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font: 700 24px/1.2 var(--display);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.bank-settings .bank-small-button,
+.bank-small-button.ink-button {
+  justify-self: start;
+  width: auto;
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 16px;
+  line-height: 1.1;
+}
+.bank-pattern-section {
+  min-width: 0;
+}
+.bank-pattern-section h2 {
+  margin: 0 0 14px;
+  font: 700 26px/1.2 var(--display);
+}
+.bank-pattern-list {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0 0 16px;
+  list-style: none;
+}
+.bank-pattern-list li {
+  box-sizing: border-box;
+  height: 88px;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  margin-bottom: 10px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.bank-pattern-preview {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bank-pattern-preview strong,
+.bank-pattern-preview > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bank-pattern-preview strong {
+  font: 700 20px/1.2 var(--display);
+}
+.bank-pattern-preview > span {
+  margin-top: 5px;
+  font: 400 13px/1.45 var(--utility);
+}
+.bank-pattern-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+.bank-pattern-edit {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: 700 12px/1 var(--utility);
+  cursor: pointer;
+}
+.bank-name-list .bank-entry-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  font:
+    400 26px/1 Arial,
+    sans-serif;
+}
+.bank-name-list a:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.bank-pattern-remove {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+}
+.bank-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+.bank-capture-settings {
+  border-top: 1px dashed var(--ink);
+  padding-top: 20px;
+}
+.bank-help {
+  font: 400 13px/1.5 var(--utility);
+  margin: 14px 0 0;
+}
+.bank-delete-button {
+  color: var(--red);
+}
