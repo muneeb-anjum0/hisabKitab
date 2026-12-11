@@ -2,9 +2,10 @@
 
 ## Setup
 
-Use Node.js 22, npm, Java 21, Android Studio with an Android SDK, and the Firebase CLI for emulator or hosting work. Run commands from the repository root unless stated otherwise.
+Use Node.js 22.12 or newer (the `.nvmrc` selects Node 22), npm, Java 21, Android Studio with an Android SDK, and the Firebase CLI for emulator or hosting work. Run commands from the repository root unless stated otherwise.
 
 ```sh
+nvm use  # Optional, if you use nvm
 npm ci
 cp config/.env.example .env.local
 ```
@@ -25,11 +26,27 @@ Fill in your Firebase web app values in `.env.local`. Android Google sign-in als
 | `config/`                 | Vite, lint, formatting, and environment templates                                 |
 | `releases/HisabKitab.apk` | Copy of the latest published signed APK                                           |
 
+## Architecture
+
+```mermaid
+flowchart LR
+  Screens[React screens] --> State[Account state]
+  State --> Cache[Device ledger cache]
+  State --> Service[Data service and queued writes]
+  Service <--> Firestore[Authenticated Firestore]
+  Alerts[Android bank notifications] --> Listener[Java notification listener]
+  Listener --> Queue[Private device review queue]
+  Queue --> Review[Review screen]
+  Review --> State
+```
+
+Notification capture can run while the app is closed. Captured entries reach the ledger only after review. The public website is built separately and links to the signed APK on GitHub Releases.
+
 ## Run and build
 
 ```sh
 npm run dev                         # Public website
-npx vite --mode android --config config/vite.config.js  # Ledger UI
+npm run dev:app                     # Ledger UI
 npm run build                       # Website → dist/
 npm run build:android               # Android UI → dist/
 npx cap sync android                # Copy Android UI into the native project
@@ -44,6 +61,7 @@ For a debug APK, run `./gradlew assembleDebug` inside `android/` with Java 21 an
 ```sh
 npm run lint
 npm run format:check
+npm run check:repo
 npm test
 npm run test:rules
 npm run build:android
@@ -52,7 +70,9 @@ npx cap sync android
 npm run build
 ```
 
-Firestore tests use a local emulator and Java, without production data. GitHub Actions checks formatting, app tests, rules, platform contracts, and both builds. Check changed phone flows on a real device, including keyboard behavior and both themes.
+`npm run check` runs lint, formatting, repository checks, app tests, and the website build. `check:repo` verifies version alignment, the archived APK checksum, download URLs, and local documentation links.
+
+Firestore tests use a local emulator and Java, without production data. GitHub Actions checks formatting, release consistency, app and native unit tests, rules, platform contracts, and both builds. Action versions are pinned to reviewed commit SHAs with version comments. Check changed phone flows on a real device, including keyboard behavior and both themes.
 
 For startup measurements, run `bash scripts/benchmark-android.sh 10` with a connected device. Record device, build, and median; activity launch time is different from the complete ledger load measured by `hk-ledger-startup`.
 
@@ -67,7 +87,7 @@ For startup measurements, run `bash scripts/benchmark-android.sh 10` with a conn
 
 ## Publish a release
 
-1. Update the version in `package.json`, the root entries in `package-lock.json`, and `android/app/build.gradle`; increment Android `versionCode`. Update the README status and website version label.
+1. Update the version in `package.json`, the root entries in `package-lock.json`, and `android/app/build.gradle`; increment Android `versionCode`. Update the README status, changelog, and website version label.
 2. Run the checks above, then build a signed APK:
 
    ```sh
@@ -75,6 +95,8 @@ For startup measurements, run `bash scripts/benchmark-android.sh 10` with a conn
    npx cap sync android
    (cd android && ./gradlew testDebugUnitTest assembleRelease)
    cp android/app/build/outputs/apk/release/HisabKitab-release.apk releases/HisabKitab.apk
+   (cd releases && sha256sum HisabKitab.apk > HisabKitab.apk.sha256)
+   npm run check:repo
    ```
 
 3. Verify the signature and version, test the build, and commit the source and archived APK. Push the commit and tag a versioned GitHub release at that commit.

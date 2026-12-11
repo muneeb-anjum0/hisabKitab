@@ -1,6 +1,13 @@
 # HisabKitab
 
+<p>
+  <img src="app/public/brand-emblem.png" alt="HisabKitab emblem" width="96" />
+</p>
+
 > Every rupee has a job.
+
+[![Build and tests](https://github.com/muneeb-anjum0/hisabKitab/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/muneeb-anjum0/hisabKitab/actions/workflows/quality.yml)
+[![Latest release](https://img.shields.io/github/v/release/muneeb-anjum0/hisabKitab?color=f3d52e&label=Android%20release)](https://github.com/muneeb-anjum0/hisabKitab/releases/latest)
 
 A comic-styled Android money manager built for everyday life in Pakistan. Track money coming in, remember what went out, and give your money a purpose without turning your personal finances into a spreadsheet chore.
 
@@ -9,6 +16,8 @@ A comic-styled Android money manager built for everyday life in Pakistan. Track 
 The planned app and public website are complete. Feedback and bug reports are still welcome; future additions are optional improvements.
 
 [Website](https://hisabkitab-a0c26.web.app) · [Download the latest APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk) · [Release notes](https://github.com/muneeb-anjum0/hisabKitab/releases/latest) · [Report an issue](https://github.com/muneeb-anjum0/hisabKitab/issues)
+
+[Features](#what-makes-it-useful) · [Screenshots](#screenshots) · [Install](#install-and-use) · [Development](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
 
 ## Why I built it
 
@@ -91,6 +100,8 @@ The landing page lives separately from the ledger application, in the same repos
 
 ## Install and use
 
+**Requires Android 7.0 or newer.**
+
 Download [HisabKitab.apk](https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk), open it on Android, and allow installation from your browser or file manager if prompted. Install updates over the existing app to keep local data; official releases use the same signing key.
 
 Enable bank notification access only if you want notification capture. Pending notifications stay on your device until you save them. Matching and delivery can vary, so check entries before saving. Regularly export an account backup from Profile, especially before uninstalling. Restoring a backup is intended for the same account into an empty ledger.
@@ -99,6 +110,8 @@ Safe to Spend uses income received this month; money carried from an earlier mon
 
 ## For developers
 
-See the [development guide](docs/DEVELOPMENT.md) for setup, architecture, tests, builds, and release steps. Read [contributing](.github/CONTRIBUTING.md) before sending changes and the [security policy](.github/SECURITY.md) for private vulnerability reporting.
+See the [development guide](docs/DEVELOPMENT.md) for setup, architecture, tests, builds, and release steps. Run `npm ci` and `npm run dev` to start the landing page. The developer guide includes the separate Android UI command and Firebase setup.
+
+Read [contributing](.github/CONTRIBUTING.md) before sending changes and the [security policy](.github/SECURITY.md) for private vulnerability reporting.
 
 Built by [Muneeb Anjum](https://github.com/muneeb-anjum0). If the app is useful to you, try it, share feedback, or give the repository a star.

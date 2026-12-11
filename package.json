@@ -13,8 +13,10 @@
     "test:watch": "vitest --root . --config config/vite.config.js",
     "lint": "eslint . --config config/eslint.config.js",
     "format": "prettier --write . --config config/.prettierrc.json --ignore-path config/.prettierignore",
-    "check": "npm run lint && npm test && npm run build",
-    "format:check": "prettier --check . --config config/.prettierrc.json --ignore-path config/.prettierignore"
+    "check": "npm run lint && npm run format:check && npm run check:repo && npm test && npm run build",
+    "format:check": "prettier --check . --config config/.prettierrc.json --ignore-path config/.prettierignore",
+    "dev:app": "vite --mode android --config config/vite.config.js",
+    "check:repo": "node scripts/check-repository.mjs"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^8.5.1",
@@ -30,12 +32,12 @@
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/dm-mono": "^5.3.0",
     "@fontsource/permanent-marker": "^5.3.0",
-    "@vitejs/plugin-react": "latest",
-    "firebase": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "react-router-dom": "latest",
-    "vite": "latest",
+    "@vitejs/plugin-react": "^6.1.1",
+    "firebase": "^12.18.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router-dom": "^7.18.3",
+    "vite": "^8.2.2",
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
@@ -49,6 +51,9 @@
     "firebase-tools": "^15.37.0",
     "globals": "^17.12.0",
     "prettier": "^3.9.6",
-    "vitest": "latest"
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
