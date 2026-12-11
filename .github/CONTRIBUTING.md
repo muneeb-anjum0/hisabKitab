@@ -6,7 +6,7 @@ Keep the comic style consistent, forms compact, and labels easy to understand. C
 
 ## Before opening a pull request
 
-1. Follow the [development guide](../docs/DEVELOPMENT.md) for local setup and the appropriate checks.
+1. Follow the [development guide](../docs/DEVELOPMENT.md) for setup. Run `npm run check` and the additional native or rules checks relevant to your change.
 2. Add focused tests for changed ledger calculations, notification matching, or data behavior.
 3. Test affected phone flows in light and dark themes, including the keyboard and small screens.
 4. Explain the problem, resulting behavior, and validation in the pull request.

@@ -1,0 +1,35 @@
+name: Bug report
+description: Report something that is not working as expected.
+title: '[Bug]: '
+body:
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The release you installed, or the commit if you built the app yourself.
+      placeholder: v1.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what happened instead. Use example names and amounts in screenshots.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open…
+        2. Tap…
+        3. Notice…
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device and settings
+      description: Include your Android version, theme, and whether funds are on or off.
+      placeholder: Pixel 10, Android 16, dark theme, funds off
