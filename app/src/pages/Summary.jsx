@@ -3,36 +3,35 @@ import { useData } from '../contexts/data';
 import { money } from '../lib/currency';
 import { monthKey } from '../lib/dates';
 import { Button, ComicDatePicker } from '../components/comic/Comic';
-import { monthlyBreakdown, monthlyExportRows } from '../lib/calculations';
-import { exportXlsxFile } from '../lib/fileExport';
+import { exportMonthlyBook } from '../lib/fileExport';
+import { recapStats } from '../lib/recapStats';
 
-const previousMonth = (month) => {
-  const [year, number] = month.split('-').map(Number);
-  const date = new Date(year, number - 2, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-};
+const monthLabel = (month) =>
+  new Date(`${month}-15T12:00:00`).toLocaleDateString('en-PK', {
+    month: 'long',
+    year: 'numeric',
+  });
 
 export default function Summary() {
   const data = useData();
   const [month, setMonth] = useState(monthKey());
   const exportMonth = async () => {
-    const breakdown = monthlyBreakdown(
-      month,
-      data.transactions,
-      data.remittances,
-      data.funds,
-      data.categories,
-    );
     const label = new Date(`${month}-15T12:00:00`).toLocaleDateString('en-PK', {
       month: 'long',
       year: 'numeric',
     });
     try {
-      await exportXlsxFile(
+      await exportMonthlyBook(
         `HisabKitab-${month}.xlsx`,
-        monthlyExportRows(month, breakdown, data.funds, data.categories),
+        {
+          month,
+          transactions: data.transactions,
+          remittances: data.remittances,
+          funds: data.funds,
+          categories: data.categories,
+          fundsEnabled: data.fundsEnabled !== false,
+        },
         `${label} ledger`,
-        label,
       );
       data.setToast({ type: 'success', message: 'MONTHLY BOOK EXPORTED.' });
     } catch (error) {
@@ -40,193 +39,173 @@ export default function Summary() {
         data.setToast({ type: 'error', message: 'EXPORT FAILED. TRY AGAIN.' });
     }
   };
-  const summary = useMemo(() => {
-    const transactions = data.transactions.filter(
-      (item) => monthKey(item.date) === month && item.type === 'expense',
-    );
-    const priorSpent = data.transactions
-      .filter((item) => monthKey(item.date) === previousMonth(month) && item.type === 'expense')
-      .reduce((total, item) => total + Number(item.amount), 0);
-    const received = data.remittances
-      .filter((item) => monthKey(item.receivedAt) === month)
-      .reduce((total, item) => total + Number(item.totalAmount), 0);
-    const spent = transactions.reduce((total, item) => total + Number(item.amount), 0);
-    const byFund = data.funds
-      .map((fund) => ({
-        id: fund.id,
-        name: fund.name,
-        value: transactions
-          .filter((item) => item.fundId === fund.id)
-          .reduce((total, item) => total + Number(item.amount), 0),
-        accent: fund.accent,
-      }))
-      .filter((item) => item.value)
-      .sort((a, b) => b.value - a.value);
-    const priorTransactions = data.transactions.filter(
-      (item) => monthKey(item.date) === previousMonth(month) && item.type === 'expense',
-    );
-    const categoryIds = new Set(data.categories.map((category) => category.id));
-    const byCategory = [
-      ...data.categories.map((category) => {
-        const value = transactions
-          .filter((item) => item.categoryId === category.id)
-          .reduce((total, item) => total + Number(item.amount), 0);
-        const previous = priorTransactions
-          .filter((item) => item.categoryId === category.id)
-          .reduce((total, item) => total + Number(item.amount), 0);
-        return { id: category.id, name: category.name, value, previous };
-      }),
-      {
-        id: 'uncategorized',
-        name: 'Deleted categories',
-        value: transactions
-          .filter((item) => !categoryIds.has(item.categoryId))
-          .reduce((total, item) => total + Number(item.amount), 0),
-        previous: priorTransactions
-          .filter((item) => !categoryIds.has(item.categoryId))
-          .reduce((total, item) => total + Number(item.amount), 0),
-      },
-    ]
-      .filter((item) => item.value || item.previous)
-      .sort((a, b) => b.value - a.value);
-    const budgets = data.funds
-      .filter((fund) => Number(fund.monthlyBudget) > 0)
-      .map((fund) => {
-        const used = byFund.find((item) => item.id === fund.id)?.value || 0;
-        return {
-          id: fund.id,
-          name: fund.name,
-          limit: Number(fund.monthlyBudget),
-          used,
-        };
-      });
-    return {
-      received,
-      spent,
-      remaining: received - spent,
-      byFund,
-      byCategory,
-      budgets,
-      priorSpent,
-      difference: priorSpent ? ((spent - priorSpent) / priorSpent) * 100 : null,
-    };
-  }, [data, month]);
-  const max = Math.max(...summary.byFund.map((item) => item.value), 1);
+  const summary = useMemo(
+    () =>
+      recapStats(
+        month,
+        data.transactions,
+        data.remittances,
+        data.funds,
+        data.categories,
+        data.fundsEnabled !== false,
+      ),
+    [month, data.transactions, data.remittances, data.funds, data.categories, data.fundsEnabled],
+  );
   return (
     <div className="recap-page">
       <div className="page-title summary-title">
         <div>
           <span className="kicker">MONTH BY MONTH</span>
           <h1>THE RECAP</h1>
-          <p>A clear look at where your money went, including archived funds.</p>
+          <p>See how money moves over time.</p>
         </div>
         <div className="summary-tools">
-          <ComicDatePicker label="SUMMARY MONTH" mode="month" value={month} onChange={setMonth} />
+          <ComicDatePicker label="RECAP MONTH" mode="month" value={month} onChange={setMonth} />
           <Button type="button" onClick={exportMonth}>
             ↓ EXPORT BOOK
           </Button>
         </div>
       </div>
-      <section className="summary-banner" aria-label="Monthly totals">
-        <div className="recap-stat recap-stat-in">
-          <span>MONEY IN</span>
-          <b>{money(summary.received)}</b>
+      <CashflowChart
+        key={month}
+        month={month}
+        trend={summary.trend}
+        openingBalance={summary.openingBalance}
+      />
+      {(summary.byFund.length > 0 || summary.byCategory.length > 0) && (
+        <section
+          className="summary-columns recap-breakdowns"
+          aria-label="Selected month spending breakdowns"
+        >
+          {summary.byFund.length > 0 && (
+            <SpendingBreakdown
+              title="WHERE YOU SPENT"
+              items={summary.byFund}
+              total={summary.selected.spent}
+            />
+          )}
+          {summary.byCategory.length > 0 && (
+            <SpendingBreakdown
+              title="WHAT YOU SPENT ON"
+              items={summary.byCategory}
+              total={summary.selected.spent}
+            />
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function CashflowChart({ month, trend, openingBalance }) {
+  const [inspected, setInspected] = useState(null);
+  const selected = trend.at(-1);
+  const max = Math.max(1, ...trend.flatMap((item) => [item.received, item.spent]));
+  const empty = trend.every((item) => !item.received && !item.spent);
+  return (
+    <section className="recap-flow" aria-label="Six-month income and spending chart">
+      <header>
+        <h2>MONEY IN & MONEY OUT</h2>
+        <p>
+          {monthLabel(month)}
+          {month === monthKey() ? ' · so far' : ''}
+        </p>
+      </header>
+      {openingBalance !== 0 && (
+        <div className="recap-carry-forward">
+          <span>{openingBalance < 0 ? 'Opening shortfall' : 'Carried forward'}</span>
+          <strong>{money(openingBalance)}</strong>
+          <small>From earlier months. Not new income.</small>
         </div>
-        <div className="recap-stat recap-stat-out">
-          <span>SPENT</span>
-          <b>{money(summary.spent)}</b>
+      )}
+      <div className="recap-flow-totals">
+        <div>
+          <span>
+            <i className="recap-in-dot" />
+            TOTAL MONEY IN
+          </span>
+          <strong>{money(selected.received)}</strong>
         </div>
-        <div className="recap-stat recap-stat-net">
-          <span>NET THIS MONTH</span>
-          <b>{money(summary.remaining)}</b>
+        <div>
+          <span>
+            <i className="recap-out-dot" />
+            TOTAL MONEY SPENT
+          </span>
+          <strong>{money(selected.spent)}</strong>
         </div>
-      </section>
-      <div className="summary-insights">
-        <span>
-          MOST SPENT FROM{' '}
-          <b>
-            {summary.byFund[0]?.name || '—'} · {money(summary.byFund[0]?.value || 0)}
-          </b>
-        </span>
-        <span>
-          SPENDING VS LAST MONTH{' '}
-          <b>
-            {summary.difference === null
-              ? 'NO PRIOR DATA'
-              : summary.difference === 0
-                ? 'SAME AS LAST MONTH'
-                : `${Math.abs(Math.round(summary.difference))}% ${summary.difference > 0 ? 'MORE' : 'LESS'} THAN LAST MONTH`}
-          </b>
-        </span>
       </div>
-      <section className="summary-columns summary-funds-only">
-        <div className="panel bars">
-          <h2>SPENDING BY FUND</h2>
-          <p className="chart-explainer">
-            How much each Fund spent this month. The fullest bar is the highest-spending Fund.
-          </p>
-          {summary.byFund.length ? (
-            summary.byFund.map((item) => (
-              <div className="bar" key={item.id}>
-                <span>{item.name}</span>
-                <i>
-                  <b className={item.accent} style={{ width: `${(item.value / max) * 100}%` }} />
-                </i>
-                <strong>{money(item.value)}</strong>
-              </div>
-            ))
-          ) : (
-            <p>No expenses this month.</p>
-          )}
-        </div>
-        <div className="panel bars">
-          <h2>SPENDING BY CATEGORY</h2>
-          <p className="chart-explainer">This month compared with the month before.</p>
-          {summary.byCategory.length ? (
-            summary.byCategory.map((item) => (
-              <div className="bar" key={item.id}>
-                <span>{item.name}</span>
-                <i>
-                  <b
-                    className="yellow"
-                    style={{
-                      width: `${(item.value / Math.max(summary.spent, 1)) * 100}%`,
-                    }}
-                  />
-                </i>
-                <strong>
-                  {money(item.value)} <small>prev. {money(item.previous)}</small>
-                </strong>
-              </div>
-            ))
-          ) : (
-            <p>No category spending yet.</p>
-          )}
-        </div>
-        {summary.budgets.length > 0 && (
-          <div className="panel bars">
-            <h2>FUND SPENDING LIMITS</h2>
-            {summary.budgets.map((item) => {
-              const ratio = item.used / item.limit;
-              return (
-                <div className="bar" key={item.id}>
-                  <span>{item.name}</span>
-                  <i>
-                    <b
-                      className={ratio >= 1 ? 'red' : ratio >= 0.8 ? 'yellow' : 'green'}
-                      style={{ width: `${Math.min(100, ratio * 100)}%` }}
-                    />
-                  </i>
-                  <strong>
-                    {money(item.used)} / {money(item.limit)}
-                    {ratio >= 1 ? ' · LIMIT REACHED' : ratio >= 0.8 ? ' · NEAR LIMIT' : ''}
-                  </strong>
-                </div>
-              );
-            })}
+      {empty ? (
+        <p className="recap-flow-empty">No income or spending in these six months yet.</p>
+      ) : (
+        <>
+          <div className="recap-flow-scale">
+            <span>{money(max)}</span>
+            <span>Same scale for both bars</span>
           </div>
-        )}
-      </section>
+          <div className="recap-flow-plot">
+            {trend.map((item) => (
+              <button
+                type="button"
+                key={item.month}
+                className={`recap-flow-month${item.month === month ? ' selected' : ''}`}
+                aria-pressed={inspected === item.month}
+                aria-label={`${monthLabel(item.month)}: money in ${money(item.received)}, money spent ${money(item.spent)}`}
+                onClick={() => setInspected(inspected === item.month ? null : item.month)}
+              >
+                <span className="recap-flow-pair" aria-hidden="true">
+                  <i
+                    className="recap-flow-in"
+                    style={{ height: `${(item.received / max) * 100}%` }}
+                  />
+                  <i
+                    className="recap-flow-out"
+                    style={{ height: `${(item.spent / max) * 100}%` }}
+                  />
+                </span>
+                <span className="recap-flow-month-label">
+                  <span>
+                    {new Date(`${item.month}-15T12:00:00`).toLocaleDateString('en-PK', {
+                      month: 'short',
+                    })}
+                  </span>
+                  <small>{item.month.slice(0, 4)}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="recap-flow-detail" aria-live="polite">
+            {inspected ? (
+              <>
+                {monthLabel(inspected)} · In{' '}
+                {money(trend.find((item) => item.month === inspected).received)} · Spent{' '}
+                {money(trend.find((item) => item.month === inspected).spent)}
+              </>
+            ) : (
+              'Tap a month for exact amounts. Archived entries are included.'
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SpendingBreakdown({ title, items, total }) {
+  return (
+    <div className="panel bars">
+      <h2>{title}</h2>
+      {items.map((item) => (
+        <div className="bar" key={item.id}>
+          <span>{item.name}</span>
+          <i>
+            <b className="blue" style={{ width: `${(item.value / Math.max(total, 1)) * 100}%` }} />
+          </i>
+          <strong>
+            {Math.round((item.value / Math.max(total, 1)) * 100)}%{' '}
+            <small>{money(item.value)}</small>
+          </strong>
+        </div>
+      ))}
     </div>
   );
 }

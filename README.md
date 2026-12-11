@@ -2,11 +2,46 @@
 
 > Every rupee has a job.
 
-HisabKitab is a comic-styled Android money manager for Pakistani rupees. Record income and expenses, organize money into funds, and understand what is available without losing track of the details.
+A comic-styled Android money manager built for everyday life in Pakistan. Track money coming in, remember what went out, and give your money a purpose without turning your personal finances into a spreadsheet chore.
 
-[Visit the website](https://hisabkitab-a0c26.web.app) · [Download the latest published APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest) · [Report an issue](https://github.com/muneeb-anjum0/hisabKitab/issues)
+**Status: Completed · v1.3.0**
 
-The website introduces the app and links to its Android download. The application itself runs in the APK. Use the latest release for the current stable Android build.
+The planned app and public website are complete. Feedback and bug reports are still welcome; future additions are optional improvements.
+
+[Website](https://hisabkitab-a0c26.web.app) · [Download the latest APK](https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk) · [Release notes](https://github.com/muneeb-anjum0/hisabKitab/releases/latest) · [Report an issue](https://github.com/muneeb-anjum0/hisabKitab/issues)
+
+## Why I built it
+
+Knowing your balance does not always tell you what your money is for, or where it went. A bank notification might tell you that Rs. 600 left your account, but it will not remind you whether it was groceries, a bill, or money sent to a friend.
+
+I wanted a money book that felt personal and approachable: clear amounts, useful context, and a bit of character. HisabKitab grew through months of designing, building, testing on my phone, and reworking the parts that felt confusing in daily use.
+
+**Mission:** Help people record and understand everyday money with less effort.
+
+**Vision:** Make keeping track of money a habit that feels manageable, whether you use one simple book or separate funds for home, hobbies, and shared expenses.
+
+## What makes it useful
+
+- **One book or separate funds.** Keep things simple with funds off, or organize and share funds when you need them.
+- **Bank alerts with a human review.** Configure multiple banking apps and their notification patterns. Captured entries wait for you to add a sender or purpose, correct the type or fund, save, or ignore them. Unknown money alerts can become new rules after review.
+- **A spending plan you control.** Safe to Spend applies your chosen percentage to this month's income, subtracts spending, and respects your available balance. A live preview shows what changing the plan means. It does not move or lock money.
+- **Monthly books that add up.** See income and spending trends, money carried forward, and relevant fund or category breakdowns. Export a formatted Excel workbook with a summary, ledger, and running balance.
+- **Everyday essentials.** Searchable transactions, money lots, categories, recurring entries, optional reminders, backups, and offline changes queued for sync.
+- **A consistent comic style.** Bold type, framed cards, light and AMOLED themes, compact forms, and animated balances.
+
+## How I built it
+
+The interface is written in **JavaScript with React**, styled with CSS, and built with Vite. **Capacitor** packages it as an Android app. Native **Java** handles Android integrations such as bank notification capture and home-screen widgets. **Firebase Authentication and Firestore** provide accounts, shared ledger access, and synchronization.
+
+The landing page lives separately from the ledger application, in the same repository. The website introduces the app and downloads the signed Android APK from GitHub Releases.
+
+## What I learned along the way
+
+- **Money needs careful rules.** Splitting income, moving money between funds, archiving history, and carrying balances forward must not count the same money twice. Ledger and access-rule tests help protect those relationships.
+- **Automation needs context.** Bank notifications change wording. Configurable matching and a review queue let the user decide what a payment actually meant before it enters the book.
+- **A smaller form can be more useful.** Repeated phone testing led to stacked fields, optional details under Advanced, and popup headers that scroll away when the keyboard is open.
+- **A balance and a budget answer different questions.** Safe to Spend needed clearer labels and a preview so a zero estimate did not look like missing money.
+- **Shipping is part of building.** Offline sync, Android dark-mode text selection, real Excel formatting, release signing, and reliable download links all needed attention beyond the main screens.
 
 ## Screenshots
 
@@ -54,34 +89,16 @@ The website introduces the app and links to its Android download. The applicatio
   <img src="website/screenshots/profile-dark.webp" alt="Profile · AMOLED in HisabKitab" width="150" />
 </p>
 
-## What you can do
+## Install and use
 
-- See your available balance, this month's income and spending, and add an expense from the home screen.
-- Set a monthly **Safe to Spend** percentage. The estimate uses this month's income and spending in active funds, limited to your available balance; carried-forward money is not new income. It is a guide and does not lock money.
-- Create personal or shared funds, record income and expenses, move money between funds, and review money lots.
-- Let the app create an **All in One Fund** when you add income without choosing a fund. When recording an expense, a single available fund is selected automatically; with several funds, choose one.
-- Browse transactions by month, search and filter them, and view details. Archived funds' entries are hidden from the Transactions screen until restored. Transfers are hidden if either fund is archived; split income shows the portion allocated to active funds.
-- View monthly and per-fund summaries and export Excel workbooks.
-- Manage categories, recurring entries, optional Android reminders, account backups, and dark mode from Profile. Recurring entries are recorded when the app is next opened after their due date; optional Android reminders notify you before an upcoming payment.
-- Configure bank notification review on Android. Add banking app names and separate keywords for money spent and received, choose a fund, and enable notification access in Profile. Matching notifications wait privately on your device until you review and save them. Two distinct matching words are enough, even when wording changes. During review, correct the entry type or description, or save without details. The chosen destination fund stays saved when capture is turned off.
-- Work offline; supported changes are cached and queued for synchronization when connectivity returns.
+Download [HisabKitab.apk](https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk), open it on Android, and allow installation from your browser or file manager if prompted. Install updates over the existing app to keep local data; official releases use the same signing key.
 
-## Installing and protecting your data
+Enable bank notification access only if you want notification capture. Pending notifications stay on your device until you save them. Matching and delivery can vary, so check entries before saving. Regularly export an account backup from Profile, especially before uninstalling. Restoring a backup is intended for the same account into an empty ledger.
 
-Download an APK from the releases page and open it on your Android device. Android may ask you to allow installation from the browser or file manager. An update must be signed with the same key as the installed app; otherwise Android requires an uninstall. Sync and export a backup before uninstalling.
+Safe to Spend uses income received this month; money carried from an earlier month remains in your available balance but does not increase that month's spending plan.
 
-Bank notification review requires Android notification access, which can expose notifications from other apps to HisabKitab. The listener matches the banking app names and keywords you configure. Matches in both direction lists are flagged for review; notifications containing multiple currency amounts are skipped. Parsed transaction details are stored privately on the device until imported. Notification delivery and matching are not guaranteed, and distinct or updated notifications may result in duplicates. Review your ledger. Google Play Protect may block internet-sideloaded APKs requesting notification-listener access in certain markets.
+## For developers
 
-Your account data is stored in Firebase and access to a shared fund is limited to its members. Export a backup from Profile regularly. Restore is intended for the same account into an empty account; the backup reconstructs other members' shared contributions because their private income records are not included.
+See the [development guide](docs/DEVELOPMENT.md) for setup, architecture, tests, builds, and release steps. Read [contributing](.github/CONTRIBUTING.md) before sending changes and the [security policy](.github/SECURITY.md) for private vulnerability reporting.
 
-Archiving a fund preserves its history. The app only permits permanent deletion of empty funds; a bulk deletion feature is not currently available. Dark mode is saved per account and cached on the device.
-
-## Development
-
-The Android app uses React, Vite, Capacitor, and Firebase. The public website is a separate Vite entry point. Start with the [developer guide](docs/DEVELOPMENT.md) for setup, tests, Android builds, Firebase rules, and repository structure. See [contributing](.github/CONTRIBUTING.md) and [security](.github/SECURITY.md) for project policies.
-
-## Future ideas
-
-Possible improvements include more flexible recurring schedules, richer spending insights, receipt attachments, stronger accessibility, optional app lock, and Play Store distribution. These are ideas rather than promised features or dates.
-
-Built and maintained by [Muneeb Anjum](https://github.com/muneeb-anjum0).
+Built by [Muneeb Anjum](https://github.com/muneeb-anjum0). If the app is useful to you, try it, share feedback, or give the repository a star.

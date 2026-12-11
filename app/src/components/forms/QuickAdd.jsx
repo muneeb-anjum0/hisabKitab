@@ -35,7 +35,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
       setBusy(false);
     }
   };
-  if (mode === 'menu' || mode === 'transaction')
+  if (mode === 'menu' || mode === 'transaction' || (simple && ['fund', 'transfer'].includes(mode)))
     return (
       <Modal title="WHAT HAPPENED?" onClose={onClose}>
         <div className="quick-grid">
@@ -53,7 +53,7 @@ export default function QuickAdd({ onClose, initial = 'menu', edit = null, editI
             <b>SPENT</b>
             <span>Add an expense</span>
           </button>
-          {!simple && (
+          {!simple && funds.length > 1 && (
             <button className="quick-transfer" onClick={() => setMode('transfer')}>
               <b>TRANSFER</b>
               <span>Move money between Funds</span>
@@ -148,6 +148,7 @@ function ExpenseForm({ data, funds, edit, busy, error, simple, onBack, onSubmit 
     type: 'expense',
     preferredLotId: edit?.preferredLotId || 'auto',
   });
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const otherTransactions = edit
     ? data.transactions.filter((item) => item.id !== edit.id)
     : data.transactions;
@@ -182,7 +183,7 @@ function ExpenseForm({ data, funds, edit, busy, error, simple, onBack, onSubmit 
       {!funds.length ? (
         <NoFunds onCreate={() => onBack()} />
       ) : (
-        <form onSubmit={save}>
+        <form className="expense-form" onSubmit={save}>
           <Field label="AMOUNT (PKR)">
             <AmountInput
               inputMode="decimal"
@@ -196,22 +197,6 @@ function ExpenseForm({ data, funds, edit, busy, error, simple, onBack, onSubmit 
               className="amount-input"
             />
           </Field>
-          <div className="form-pair">
-            {!simple && (
-              <ComicSelect
-                label="FUND"
-                placeholder="Pick a fund"
-                value={values.fundId}
-                onChange={(fundId) => setValues({ ...values, fundId })}
-                options={funds.map((fund) => [fund.id, fund.name])}
-              />
-            )}
-            <ComicDatePicker
-              label="DATE"
-              value={values.date}
-              onChange={(date) => setValues({ ...values, date })}
-            />
-          </div>
           <Field label="WHAT WAS IT?">
             <input
               required
@@ -221,23 +206,48 @@ function ExpenseForm({ data, funds, edit, busy, error, simple, onBack, onSubmit 
               placeholder="Groceries, fuel, chai…"
             />
           </Field>
-          <ComicSelect
-            label="CATEGORY"
-            value={values.categoryId}
-            onChange={(categoryId) => setValues({ ...values, categoryId })}
-            options={data.categories.map((category) => [
-              category.id,
-              `${category.symbol} ${category.name}`,
-            ])}
-          />
+          {!simple && (
+            <ComicSelect
+              label="FUND"
+              placeholder="Pick a fund"
+              value={values.fundId}
+              onChange={(fundId) => setValues({ ...values, fundId })}
+              options={funds.map((fund) => [fund.id, fund.name])}
+            />
+          )}
           <details
-            className="form-advanced"
-            defaultOpen={Boolean(edit?.note || edit?.preferredLotId)}
+            className="form-advanced expense-advanced"
+            open={advancedOpen}
+            onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
           >
             <summary>
-              MORE OPTIONS <small>{simple ? 'Note' : 'Money lot & note'}</small>
+              ADVANCED{' '}
+              <small>{data.categories.length ? 'Date, category & note' : 'Date & note'}</small>
             </summary>
             <div>
+              <ComicDatePicker
+                label="DATE"
+                value={values.date}
+                onChange={(date) => setValues({ ...values, date })}
+              />
+              {data.categories.length > 0 && (
+                <ComicSelect
+                  label="CATEGORY (OPTIONAL)"
+                  value={values.categoryId}
+                  onChange={(categoryId) => setValues({ ...values, categoryId })}
+                  options={[
+                    ['', 'Uncategorized'],
+                    ...(values.categoryId &&
+                    !data.categories.some((category) => category.id === values.categoryId)
+                      ? [[values.categoryId, 'Uncategorized']]
+                      : []),
+                    ...data.categories.map((category) => [
+                      category.id,
+                      `${category.symbol || ''} ${category.name}`.trim(),
+                    ]),
+                  ]}
+                />
+              )}
               {!simple && (
                 <ComicSelect
                   label="USE MONEY FROM"
@@ -332,129 +342,116 @@ function RemittanceForm({ data, funds, editIncome, busy, error, simple, onBack, 
       allocations,
     );
   };
+  const [advancedOpen, setAdvancedOpen] = useState(existingAllocations.length > 1);
   return (
-    <Modal
-      title={editIncome ? 'EDIT MONEY RECEIVED' : 'ADD MONEY'}
-      onClose={onBack}
-      wide
-      tone="income"
-    >
-      <form onSubmit={save}>
+    <Modal title={editIncome ? 'EDIT MONEY RECEIVED' : 'ADD MONEY'} onClose={onBack} tone="income">
+      <form className="income-form" onSubmit={save}>
         {editIncome && !simple && (
           <p className="income-edit-notice">
-            You are editing the full receipt of {money(editIncome.totalAmount)} and all its fund
-            allocations, including any archived funds.
+            Editing the full receipt and its allocations, including archived funds.
           </p>
         )}
-        <div className={simple ? undefined : 'remit-layout'}>
+        <Field label="FROM">
+          <input
+            required
+            maxLength="80"
+            value={values.sender}
+            onChange={(e) => setValues({ ...values, sender: e.target.value })}
+            placeholder="Dad"
+          />
+        </Field>
+        <Field label="AMOUNT (PKR)">
+          <AmountInput
+            required
+            type="number"
+            min="1"
+            step="1"
+            inputMode="decimal"
+            className="amount-input"
+            value={values.totalAmount}
+            onChange={(e) => setValues({ ...values, totalAmount: e.target.value })}
+          />
+        </Field>
+        {!simple && funds.length > 0 && !split && (
+          <ComicSelect
+            label="SAVE TO"
+            value={purpose}
+            onChange={setPurpose}
+            options={[
+              ['', 'All in One Fund (automatic)'],
+              ...funds.map((fund) => [
+                fund.id,
+                `${fund.name}${fund.archived ? ' (archived)' : ''}`,
+              ]),
+            ]}
+          />
+        )}
+        {!simple && !funds.length && (
+          <p className="bank-help">Saved to a new All in One Fund automatically.</p>
+        )}
+        {!simple && split && (
+          <button
+            type="button"
+            className="income-split-summary"
+            onClick={() => setAdvancedOpen(!advancedOpen)}
+          >
+            Split across funds <span>Edit split →</span>
+          </button>
+        )}
+        <details
+          className="form-advanced income-advanced"
+          open={advancedOpen}
+          onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+        >
+          <summary>
+            ADVANCED{' '}
+            <small>{simple || funds.length < 2 ? 'Date & note' : 'Date, note & split'}</small>
+          </summary>
           <div>
-            <Field label="FROM">
-              <input
-                required
-                maxLength="80"
-                value={values.sender}
-                onChange={(e) => setValues({ ...values, sender: e.target.value })}
-                placeholder="Dad"
-              />
-            </Field>
-            <Field label="AMOUNT (PKR)">
-              <AmountInput
-                required
-                type="number"
-                min="1"
-                step="1"
-                inputMode="decimal"
-                className="amount-input"
-                value={values.totalAmount}
-                onChange={(e) => setValues({ ...values, totalAmount: e.target.value })}
-              />
-            </Field>
             <ComicDatePicker
               label="DATE"
               value={values.receivedAt}
               onChange={(receivedAt) => setValues({ ...values, receivedAt })}
             />
-            <details className="form-advanced" defaultOpen={Boolean(editIncome?.note)}>
-              <summary>
-                ADD A NOTE <small>Optional</small>
-              </summary>
-              <div>
-                <Field label="NOTE">
-                  <textarea
-                    maxLength="300"
-                    rows="2"
-                    value={values.note}
-                    onChange={(e) => setValues({ ...values, note: e.target.value })}
-                  />
-                </Field>
+            <Field label="NOTE (OPTIONAL)">
+              <textarea
+                maxLength="300"
+                rows="2"
+                value={values.note}
+                onChange={(e) => setValues({ ...values, note: e.target.value })}
+              />
+            </Field>
+            {!simple && funds.length > 1 && (
+              <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
+                {split ? 'USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
+              </button>
+            )}
+            {!simple && split && (
+              <div className="income-split-fields">
+                {funds.map((fund) => (
+                  <Field key={fund.id} label={fund.name}>
+                    <AmountInput
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="decimal"
+                      value={allocationValues[fund.id] || ''}
+                      onChange={(e) =>
+                        setAllocationValues({ ...allocationValues, [fund.id]: e.target.value })
+                      }
+                      placeholder="0"
+                    />
+                  </Field>
+                ))}
+                <p className={remaining < 0 ? 'form-error' : 'income-allocation-status'}>
+                  {Math.abs(remaining) < 0.005
+                    ? 'Fully allocated'
+                    : `Left to assign: ${money(remaining)}`}
+                </p>
               </div>
-            </details>
+            )}
           </div>
-          {!simple && (
-            <div className={funds.length ? 'split-box' : 'automatic-fund-note'}>
-              {funds.length > 0 && <h3>GIVE IT A JOB</h3>}
-              {funds.length ? (
-                <>
-                  <ComicSelect
-                    label="PURPOSE"
-                    value={purpose}
-                    disabled={split}
-                    onChange={setPurpose}
-                    options={[
-                      ['', 'All in One Fund (automatic)'],
-                      ...funds.map((fund) => [
-                        fund.id,
-                        `${fund.name}${fund.archived ? ' (archived)' : ''}`,
-                      ]),
-                    ]}
-                  />
-                  {!editIncome && (
-                    <p className="automatic-fund-hint">
-                      Choose All in One Fund for automatic allocation, or pick a fund below.
-                    </p>
-                  )}
-                  <button type="button" className="split-toggle" onClick={() => setSplit(!split)}>
-                    {split ? '← USE ONE FUND' : '+ SPLIT ACROSS FUNDS'}
-                  </button>
-                  {split &&
-                    funds.map((fund) => (
-                      <Field key={fund.id} label={fund.name}>
-                        <AmountInput
-                          type="number"
-                          min="0"
-                          step="1"
-                          inputMode="decimal"
-                          value={allocationValues[fund.id] || ''}
-                          onChange={(e) =>
-                            setAllocationValues({
-                              ...allocationValues,
-                              [fund.id]: e.target.value,
-                            })
-                          }
-                          placeholder="0"
-                        />
-                      </Field>
-                    ))}
-                </>
-              ) : (
-                <p>Your money will go into a new All in One Fund automatically.</p>
-              )}
-              {funds.length > 0 && (
-                <>
-                  <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
-                    <span>ALLOCATED</span>
-                    <strong>{money(allocated)}</strong>
-                  </div>
-                  <div className={`remaining ${remaining < 0 ? 'bad' : ''}`}>
-                    <span>UNALLOCATED</span>
-                    <strong>{money(remaining)}</strong>
-                  </div>
-                  <small>Allocate the complete amount before saving.</small>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        </details>
         {remaining < 0 && (
           <p className="form-error">Your split is {money(-remaining)} over the amount received.</p>
         )}

@@ -35,6 +35,36 @@ public class BankKeywordTest {
         assertEquals(2, NayaPayListener.matchScore("Cha Ching", "Cha-Ching!"));
     }
 
+    @Test public void discoversOnlyUnmatchedMoneyNotificationsFromConfiguredBanks() {
+        assertTrue(NayaPayListener.shouldDiscover(true, 0, 0, "New format: Rs. 500 credited today"));
+        assertTrue(NayaPayListener.shouldDiscover(true, 0, 0, "You earned 50 rupees today"));
+        assertFalse(NayaPayListener.shouldDiscover(false, 0, 0, "Rs. 500 credited"));
+        assertFalse(NayaPayListener.shouldDiscover(true, 2, 0, "Rs. 500 sent"));
+        assertFalse(NayaPayListener.shouldDiscover(true, 0, 3, "Rs. 500 received"));
+        assertFalse(NayaPayListener.shouldDiscover(true, 0, 0, "Earn 500 loyalty points"));
+        assertFalse(NayaPayListener.shouldDiscover(true, 0, 0, "OTP 1234 for Rs. 500"));
+        assertFalse(NayaPayListener.shouldDiscover(true, 0, 0, "Rs. 500 payment failed"));
+    }
+
+    @Test public void recognizesCurrencyWordsAndKeepsMultiAmountMessagesOutOfTheLedger() {
+        assertEquals(500.0, NayaPayListener.parseAmount("Rupees 500 received"), 0.001);
+        assertEquals(500.0, NayaPayListener.parseAmount("Reward Rs. 500."), 0.001);
+        assertNull(NayaPayListener.parseAmount("Rs. 1.234 sent"));
+        assertEquals(2500.50, NayaPayListener.parseAmount("2,500.50 rupees received"), 0.001);
+        assertEquals(50.0, NayaPayListener.parseAmount("روپے 50"), 0.001);
+        assertEquals(1250.0, NayaPayListener.parseAmount("PKR: 1,250 credited"), 0.001);
+        assertFalse(NayaPayListener.hasMoneyAmount("We support rupees and 500 loyalty points"));
+        assertFalse(NayaPayListener.hasMoneyAmount("Rs. 1,23 received"));
+        assertTrue(NayaPayListener.shouldDiscover(true, 0, 0, "Rs. 100 paid. Balance Rs. 400"));
+        assertNull(NayaPayListener.parseAmount("Rs. 100 paid. Balance Rs. 400"));
+    }
+
+    @Test public void similarUnknownFormatsDoNotRepeatForChangingAmounts() {
+        assertTrue(NayaPayListener.similarDiscovery("Cashback earned", "Rs. 50 added", "Cashback earned", "Rs. 100 added"));
+        assertTrue(NayaPayListener.similarDiscovery("Bonus credited", "500 rupees", "Credited bonus", "800 rupees"));
+        assertFalse(NayaPayListener.similarDiscovery("Interest credited", "Rs. 50", "Payment reminder", "Rs. 500"));
+    }
+
     @Test public void amountMustBeSinglePositiveCurrencyAmount() {
         assertEquals(1.0, NayaPayListener.parseAmount("Rs. 1 sent to Someone."), 0.001);
         assertEquals(4.0, NayaPayListener.parseAmount("Rs. 4 received from Someone."), 0.001);

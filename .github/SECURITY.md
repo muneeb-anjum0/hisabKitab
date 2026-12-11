@@ -1,11 +1,7 @@
 # Security policy
 
-HisabKitab protects each ledger with authenticated Firebase rules and keeps Android
-release signing material outside the repository.
+Security fixes target the latest stable release. Completion of the planned project does not mean security reports are closed.
 
-If you discover a security issue, please do not publish account data, credentials, or
-an exploit in a public issue. Use GitHub private vulnerability reporting when it is
-available for this repository, or contact the maintainer through the GitHub profile.
+Report vulnerabilities through GitHub private vulnerability reporting when available, or contact the maintainer through the [GitHub profile](https://github.com/muneeb-anjum0). Include the affected version, reproduction steps, and potential impact. Do not post credentials, personal account data, or working exploits in public issues.
 
-Include a clear reproduction path, the affected platform/version, and the potential
-impact. Reports are reviewed for supported stable releases.
+Ledger access is controlled by Firebase Authentication and Firestore rules. Android notification capture is optional; pending notifications are kept on the device until saved. Release signing material stays outside this repository.

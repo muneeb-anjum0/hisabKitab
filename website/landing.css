@@ -1,21 +1,20 @@
 @font-face {
   font-family: Barlow;
-  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2")
-    format("woff2");
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-900-normal.woff2')
+    format('woff2');
   font-weight: 900;
   font-display: block;
 }
 @font-face {
   font-family: Barlow;
-  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2")
-    format("woff2");
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2')
+    format('woff2');
   font-weight: 700;
   font-display: block;
 }
 @font-face {
   font-family: Mono;
-  src: url("@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2")
-    format("woff2");
+  src: url('@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2') format('woff2');
   font-display: block;
 }
 :root {
@@ -48,7 +47,7 @@ body {
   padding: 10px clamp(24px, 5vw, 76px);
 }
 .site-header::after {
-  content: "";
+  content: '';
   position: absolute;
   height: 3px;
   inset: auto 0 0;
@@ -831,4 +830,14 @@ footer a:hover {
 
 .gallery-link:hover {
   box-shadow: 3px 3px #171717;
+}
+
+.release-note {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.release-note a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
