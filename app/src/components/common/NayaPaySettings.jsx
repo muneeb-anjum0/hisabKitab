@@ -5,6 +5,7 @@ import { useData } from '../../contexts/data';
 import { Button, ComicSelect, Field, Modal } from '../comic/Comic';
 import { NayaPayImport } from '../../lib/nayapayImport';
 import { normalizeBankRule } from '../../lib/bankRules';
+import BankNotificationDiscoveries from './BankNotificationDiscoveries';
 
 export default function NayaPaySettings() {
   const { user } = useAuth();
@@ -67,6 +68,7 @@ export default function NayaPaySettings() {
   const persist = async (next) => {
     await NayaPayImport.saveRules({ rules: next });
     setRules(next);
+    window.dispatchEvent(new Event('hk-bank-rules-changed'));
   };
   const run = async (action) => {
     if (busy) return;
@@ -214,6 +216,14 @@ export default function NayaPaySettings() {
                 </Button>
               </section>
             ))}
+            <BankNotificationDiscoveries
+              owner={user.uid}
+              bankName={bank.app}
+              onRulesChanged={async () => {
+                const result = await NayaPayImport.status({ owner: user.uid });
+                setRules((result.rules || []).map(normalizeBankRule));
+              }}
+            />
             <Button
               variant="paper"
               className="bank-small-button bank-delete-button"
@@ -233,6 +243,7 @@ export default function NayaPaySettings() {
         )
       ) : (
         <>
+          <BankNotificationDiscoveries owner={user.uid} onRulesChanged={async () => {}} />
           <nav className="bank-name-list" aria-label="Banking apps">
             {rules.map((rule) => (
               <Link
@@ -376,7 +387,7 @@ export default function NayaPaySettings() {
                 <Field label="Notification message">
                   <textarea
                     value={message}
-                    maxLength={500}
+                    maxLength={2000}
                     rows={3}
                     onChange={(event) => setMessage(event.target.value)}
                   />

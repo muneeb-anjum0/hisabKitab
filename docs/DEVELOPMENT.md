@@ -1,38 +1,85 @@
 # Development guide
 
-## Requirements
+## Setup
 
-Use Node.js 22, npm, Java 21, Android Studio with an Android SDK, and Firebase CLI for emulator or deployment work. Run commands from the repository root. Install dependencies with `npm ci`.
+Use Node.js 22, npm, Java 21, Android Studio with an Android SDK, and the Firebase CLI for emulator or hosting work. Run commands from the repository root unless stated otherwise.
 
-Copy `config/.env.example` to `.env.local` and fill in the Firebase web app values for the project you are authorized to use. Keep local configuration, keystores, credentials, and personal data out of Git. Google sign-in on Android also requires the correct Firebase/Google OAuth configuration for the app's package name and signing certificate.
+```sh
+npm ci
+cp config/.env.example .env.local
+```
+
+Fill in your Firebase web app values in `.env.local`. Android Google sign-in also needs the correct OAuth configuration for the package name and signing certificate. Keep credentials, local configuration, keystores, and personal ledger data out of Git.
 
 ## Repository map
 
-- `app/`: React ledger application, screens, shared components, local assets, and tests.
-- `website/`: public landing page and download link.
-- `android/`: Capacitor Android project and native integration.
-- `firebase/`: Firestore security rules, indexes, and emulator tests.
-- `config/`: Vite, ESLint, formatting, and environment templates.
-- `releases/`: archived release artifacts; GitHub Releases supplies published downloads.
+| Path                      | Responsibility                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `app/`                    | React Android interface, components, and tests                                    |
+| `app/src/lib/`            | Ledger calculations, notification helpers, monthly workbooks, and cache utilities |
+| `app/src/services/`       | Firebase reads, writes, and queued operations                                     |
+| `app/src/contexts/`       | Account state, cached data, and optimistic updates                                |
+| `website/`                | Public landing page and grouped screenshot galleries                              |
+| `android/`                | Capacitor project, Java notification listener, widgets, and native tests          |
+| `firebase/`               | Firestore access rules, indexes, and emulator tests                               |
+| `config/`                 | Vite, lint, formatting, and environment templates                                 |
+| `releases/HisabKitab.apk` | Copy of the latest published signed APK                                           |
 
-## Running and building
+## Run and build
 
-- `npm run dev` serves the public website locally.
-- `npm run build` builds the website into `dist/`.
-- `npm run build:android` builds the ledger application into `dist/`.
-- After the Android build, run `npx cap sync android`, then open `android/` in Android Studio or run `cd android && ./gradlew assembleDebug` with Java 21 and the Android SDK configured.
-- A signed release build needs the original release signing key and local signing configuration. Never commit the key or passwords. A differently signed APK cannot update an installed version.
+```sh
+npm run dev                         # Public website
+npx vite --mode android --config config/vite.config.js  # Ledger UI
+npm run build                       # Website → dist/
+npm run build:android               # Android UI → dist/
+npx cap sync android                # Copy Android UI into the native project
+```
 
-The two Vite builds both write to `dist/`. Run the Android build immediately before Capacitor sync so the APK receives the app rather than the landing page.
+Both builds write to `dist/`. Always build the Android UI immediately before Capacitor sync; build the website immediately before hosting deployment. Do not run sync while Gradle is building.
 
-## Verification
+For a debug APK, run `./gradlew assembleDebug` inside `android/` with Java 21 and the Android SDK configured. Signed releases require the original signing key and `~/.config/hisabkitab/signing.properties`. A differently signed APK cannot update the installed app.
 
-Run `npm run lint`, `npm run format:check`, `npm test`, `npm run test:rules`, `npm run build`, and `npm run build:android` for a full check. Rules tests use the local Firestore emulator and Java; they do not use production data. Native changes also need an Android Gradle build and device checks. GitHub Actions runs these gates on pushes and pull requests.
+## Checks
 
-For startup measurements on an attached device, run `bash scripts/benchmark-android.sh 10`. Record the device, build, and median. Android activity launch time and complete ledger loading are different measurements.
+```sh
+npm run lint
+npm run format:check
+npm test
+npm run test:rules
+npm run build:android
+npx cap sync android
+(cd android && ./gradlew testDebugUnitTest assembleDebug)
+npm run build
+```
 
-## Data and operations
+Firestore tests use a local emulator and Java, without production data. GitHub Actions checks formatting, app tests, rules, platform contracts, and both builds. Check changed phone flows on a real device, including keyboard behavior and both themes.
 
-`app/src/services/` writes Firestore data, `app/src/contexts/` manages account state and cached updates, and `app/src/lib/` contains ledger calculations. A transfer has two linked records. Income can be split across funds; preserve these relationships when changing ledger or deletion code. Firestore rules in `firebase/firestore.rules` and indexes in `firebase/firestore.indexes.json` must match application changes. Run emulator tests before deploying rules, and deploy only to the intended Firebase project.
+For startup measurements, run `bash scripts/benchmark-android.sh 10` with a connected device. Record device, build, and median; activity launch time is different from the complete ledger load measured by `hk-ledger-startup`.
 
-Native writes may be queued while offline. Surface synchronization failures and avoid claiming a queued write has reached the server. Backups are account-specific; restore validates the file and is designed for an empty account. Review backup compatibility when changing stored fields.
+## Data behavior to preserve
+
+- Transfers have linked records; split income has separate fund allocations. Preserve their relationships in calculations, edits, and deletion.
+- A monthly book separates opening balance, new income, spending, and adjustments. Excel exports include Summary and Ledger sheets, typed dates and amounts, and running-balance formulas.
+- Safe to Spend is `min(available balance, max(0, monthly income × plan percentage − monthly spending))`. Carry-forward is not new income. Turning the card off hides the estimate, without changing the ledger or saved percentage.
+- Bank notifications use native app matching and configurable spent/received patterns. Two distinct matching words can identify a pattern. Captured payments wait for review; unknown currency notifications can be kept as new patterns or ignored. Permission to read notifications and the capture toggle are separate states.
+- Offline changes may be queued. Surface synchronization failures and do not claim a queued write has reached the server. Backups are account-specific and designed for restoring into an empty ledger.
+- Firestore rules and indexes must stay aligned with app changes. Test rules before deploying them to the intended project.
+
+## Publish a release
+
+1. Update the version in `package.json`, the root entries in `package-lock.json`, and `android/app/build.gradle`; increment Android `versionCode`. Update the README status and website version label.
+2. Run the checks above, then build a signed APK:
+
+   ```sh
+   npm run build:android
+   npx cap sync android
+   (cd android && ./gradlew testDebugUnitTest assembleRelease)
+   cp android/app/build/outputs/apk/release/HisabKitab-release.apk releases/HisabKitab.apk
+   ```
+
+3. Verify the signature and version, test the build, and commit the source and archived APK. Push the commit and tag a versioned GitHub release at that commit.
+4. Upload the signed APK with the exact asset name **`HisabKitab.apk`**. Mark the stable release as Latest. Both the README and website use `https://github.com/muneeb-anjum0/hisabKitab/releases/latest/download/HisabKitab.apk` so they follow the latest stable build.
+5. Run `npm run build`, then `npx firebase-tools deploy --only hosting --project hisabkitab-a0c26` with the authorized hosting account. Hosting deployment does not require changing production Firestore rules.
+6. Check the live landing page, release download redirect, and APK checksum. Confirm the repository copy and release asset are the same build.
+
+The planned project scope is complete as of v1.3.0. Keep maintenance changes focused and document behavior changes in release notes.

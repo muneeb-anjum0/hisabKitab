@@ -18,9 +18,7 @@
         "headers": [{ "key": "Cache-Control", "value": "public,max-age=86400" }]
       }
     ],
-    "redirects": [
-      {"source": "/screenshots.html", "destination": "/#screenshots", "type": 301}
-    ],
+    "redirects": [{ "source": "/screenshots.html", "destination": "/#screenshots", "type": 301 }],
     "rewrites": [{ "source": "**", "destination": "/index.html" }]
   },
   "firestore": {

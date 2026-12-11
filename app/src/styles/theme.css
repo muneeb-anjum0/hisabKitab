@@ -889,10 +889,9 @@ html[data-theme='dark'] .quick-grid button.quick-transfer {
     padding-right: 38px;
   }
   .modal .modal-heading {
-    position: sticky;
-    top: -1px;
-    z-index: 3;
-    background: #fffdf8;
+    position: static;
+    top: auto;
+    z-index: auto;
   }
 }
 .activity-entry-menu > summary {
@@ -1432,12 +1431,21 @@ html[data-theme='dark'] .fund-clean-card.has-open-fund-menu .fund-menu button.fu
   align-items: center;
   gap: 8px;
 }
-.daily-safe-off {
-  background: var(--paper);
+.daily-home .daily-safe.daily-safe-off {
+  padding: 12px 14px;
+  box-shadow: 2px 2px 0 var(--ink);
 }
-.daily-safe-off :is(.daily-safe-caption, strong, p, button:disabled) {
-  opacity: 0.58;
-  filter: grayscale(1);
+.daily-safe-off .daily-safe-caption {
+  font-size: 11px;
+  line-height: 1.2;
+  opacity: 0.7;
+}
+.daily-safe-off .daily-safe-controls {
+  gap: 6px;
+}
+.daily-home .daily-safe-off > p {
+  margin-top: 10px;
+  font-size: 10px;
 }
 
 .funds-title .funds-mode-description {
@@ -1447,4 +1455,41 @@ html[data-theme='dark'] .fund-clean-card.has-open-fund-menu .fund-menu button.fu
 html[data-theme='dark'] :is(input, textarea, [contenteditable='true'])::selection {
   background: #6b9bf0;
   color: #080a0b;
+}
+
+.spending-plan-preview {
+  margin: 16px 0;
+  padding: 12px;
+  border: 2px solid var(--ink);
+}
+.spending-plan-preview > span {
+  display: block;
+  font-size: 11px;
+}
+.spending-plan-preview > strong {
+  display: block;
+  margin: 4px 0;
+  font-size: 28px;
+}
+.spending-plan-preview > p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.spending-plan-breakdown {
+  display: grid;
+  gap: 6px;
+}
+.spending-plan-breakdown > span:not(.spending-plan-message) {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.spending-plan-breakdown b {
+  flex-shrink: 0;
+}
+.spending-plan-message {
+  margin-top: 4px;
 }

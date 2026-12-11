@@ -124,7 +124,7 @@
   cursor: pointer;
 }
 
-.screenshot-controls button[aria-disabled="true"] {
+.screenshot-controls button[aria-disabled='true'] {
   background: var(--panel);
   color: var(--ink);
   box-shadow: none;

@@ -225,6 +225,40 @@ export function ledgerMonths(transactions, remittances, fallback = '') {
   return [...months].sort().reverse();
 }
 
+// Book balances include all recorded history, not just the visible chart window.
+export function monthlyBalances(month, transactions, remittances) {
+  const start = `${month}-01`;
+  const validDate = (value) => /^\d{4}-\d{2}-\d{2}/.test(String(value || ''));
+  const earlierIncome = sum(
+    remittances.filter(
+      (item) => validDate(item.receivedAt) && String(item.receivedAt).slice(0, 10) < start,
+    ),
+    (item) => item.totalAmount,
+  );
+  let openingBalance = earlierIncome;
+  let adjustments = 0;
+  for (const item of transactions) {
+    if (!validDate(item.date)) continue;
+    const date = String(item.date).slice(0, 10);
+    const movement =
+      item.type === 'expense'
+        ? -Number(item.amount || 0)
+        : ['adjustment', 'transfer'].includes(item.type)
+          ? Number(item.amount || 0)
+          : 0;
+    if (date < start) openingBalance += movement;
+    else if (date.startsWith(month) && ['adjustment', 'transfer'].includes(item.type))
+      adjustments += movement;
+  }
+  const totals = monthlyTotals(month, transactions, remittances);
+  const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+  return {
+    openingBalance: round(openingBalance),
+    adjustments: round(adjustments),
+    closingBalance: round(openingBalance + totals.received - totals.spent + adjustments),
+  };
+}
+
 export function monthlyBreakdown(month, transactions, remittances, funds = [], categories = []) {
   const expenses = transactions.filter(
     (item) => item.type === 'expense' && String(item.date).startsWith(month),
@@ -243,6 +277,7 @@ export function monthlyBreakdown(month, transactions, remittances, funds = [], c
       .sort((a, b) => b.value - a.value);
   return {
     ...totals,
+    ...monthlyBalances(month, transactions, remittances),
     expenses,
     income,
     byFund: group(expenses, 'fundId', new Map(funds.map((item) => [item.id, item.name]))),

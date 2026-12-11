@@ -164,6 +164,13 @@ describe('financial ledger', () => {
     expect(safeToSpend(100000, 80000, 20000, 70)).toBe(0);
   });
 
+  it('recalculates an exhausted plan when the percentage increases', () => {
+    expect(safeToSpend(21500, 16971, 12547, 70)).toBe(0);
+    expect(safeToSpend(21500, 16971, 12547, 80)).toBe(229);
+    expect(safeToSpend(21500, 16971, 12547, 100)).toBe(4529);
+    expect(safeToSpend(0, 0, 12547, 100)).toBe(0);
+  });
+
   it('keeps multiple years of months ordered without mixing their ledgers', () => {
     const transactions = [
       { type: 'expense', amount: 10, date: '2025-12-31' },

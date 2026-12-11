@@ -59,6 +59,15 @@ const toBase64 = async (blob) => {
 
 export async function exportXlsxFile(filename, rows, title = 'HisabKitab ledger', sheetName) {
   const workbook = await buildXlsxWorkbook(rows, sheetName);
+  return saveXlsxWorkbook(filename, workbook, title);
+}
+
+export async function exportMonthlyBook(filename, input, title) {
+  const { buildMonthlyXlsxWorkbook } = await import('./monthlyWorkbook');
+  return saveXlsxWorkbook(filename, await buildMonthlyXlsxWorkbook(input), title);
+}
+
+async function saveXlsxWorkbook(filename, workbook, title) {
   if (isNativeApp()) {
     const [{ Directory, Filesystem }, { Share }] = await Promise.all([
       import('@capacitor/filesystem'),

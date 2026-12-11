@@ -49,6 +49,7 @@ public class NayaPayListener extends NotificationListenerService {
             for (int i = 0; i < rules.length(); i++) {
                 JSONObject rule = rules.getJSONObject(i);
                 if (!normalize(appName).equals(normalize(rule.optString("app")))) continue;
+                bank = appName;
                 int expense = patternScore(rule, "expense", title, text);
                 int income = patternScore(rule, "income", title, text);
                 if (expense == 0 && income == 0) continue;
@@ -60,7 +61,11 @@ public class NayaPayListener extends NotificationListenerService {
                 bank = appName;
             }
         } catch (Exception error) { return; }
-        if (type.isEmpty()) return;
+        if (type.isEmpty()) {
+            if (shouldDiscover(!bank.isEmpty(), 0, 0, title + " " + text))
+                captureDiscovery(prefs, owner, fund, bank, title, text, notification.getPostTime());
+            return;
+        }
         Double amount = parseAmount(text);
         if (amount == null) return;
         String description = type.equals("expense") ? bank + " expense" : bank + " income";
@@ -80,7 +85,7 @@ public class NayaPayListener extends NotificationListenerService {
             }
         } catch (Exception ignored) { /* Ignore unparseable notifications. */ }
     }
-    private static int patternScore(JSONObject rule, String type, String title, String text) {
+    static int patternScore(JSONObject rule, String type, String title, String text) {
         JSONArray patterns = rule.optJSONArray(type);
         String notification = title + " " + text;
         if (patterns == null) return matchScore(notification, rule.optString(type + "Title") + " " + rule.optString(type + "Body"));
@@ -108,19 +113,61 @@ public class NayaPayListener extends NotificationListenerService {
         for (String word : expected) if (actual.contains(word)) hits++;
         return hits >= Math.min(2, expected.size()) ? hits : 0;
     }
+    private static final Pattern CURRENCY_AMOUNT = Pattern.compile(
+        "(?<![\\p{L}\\p{N}])(?:Rs\\.?|PKR|rupees|روپے|₨)\\s*:?\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)(?![0-9,]|\\.[0-9])"
+        + "|(?<![0-9,.])([0-9][0-9,]*(?:\\.[0-9]{1,2})?)\\s*(?:rupees|روپے|PKR|Rs\\.?|₨)(?![\\p{L}\\p{N}])", Pattern.CASE_INSENSITIVE);
+    private static Double currencyValue(Matcher matcher) {
+        String raw = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+        if (!raw.matches("(?:\\d+|\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})+,\\d{3})(?:\\.\\d{1,2})?")) return null;
+        try {
+            double amount = Double.parseDouble(raw.replace(",", ""));
+            return amount >= 0 && amount < 1e12 ? amount : null;
+        } catch (NumberFormatException error) { return null; }
+    }
+    static boolean hasMoneyAmount(String text) {
+        Matcher matcher = CURRENCY_AMOUNT.matcher(text);
+        while (matcher.find()) if (currencyValue(matcher) != null) return true;
+        return false;
+    }
+    static boolean shouldDiscover(boolean configured, int expense, int income, String text) {
+        return configured && expense == 0 && income == 0 && !UNSAFE.matcher(text).find() && hasMoneyAmount(text);
+    }
     static Double parseAmount(String text) {
-        Matcher amountMatch = Pattern.compile("(?:Rs\\.?|PKR)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,2})?)", Pattern.CASE_INSENSITIVE).matcher(text);
-        if (!amountMatch.find()) return null;
-        String amountText = amountMatch.group(1);
-        if (!amountText.matches("(?:\\d+|\\d{1,3}(?:,\\d{3})+|\\d{1,2}(?:,\\d{2})+,\\d{3})(?:\\.\\d{1,2})?")) return null;
-        double amount;
-        try { amount = Double.parseDouble(amountMatch.group(1).replace(",", "")); }
-        catch (NumberFormatException error) { return null; }
-        if (amount <= 0 || amount >= 1e12) return null;
-        if (amountMatch.find()) return null;
+        Matcher matcher = CURRENCY_AMOUNT.matcher(text);
+        if (!matcher.find()) return null;
+        Double amount = currencyValue(matcher);
+        if (amount == null || amount <= 0 || matcher.find()) return null;
         return amount;
     }
-    private static String normalize(String value) {
+    static boolean similarDiscovery(String title, String text, String otherTitle, String otherText) {
+        String first = (title + " " + text).replaceAll("[0-9,.]+", " ");
+        String second = (otherTitle + " " + otherText).replaceAll("[0-9,.]+", " ");
+        return normalize(first).equals(normalize(second)) || matchScore(first, second) >= 2;
+    }
+    private static void captureDiscovery(SharedPreferences prefs, String owner, String fund,
+            String bank, String title, String text, long timestamp) {
+        try { synchronized (LOCK) {
+            JSONArray discoveries = new JSONArray(prefs.getString("discoveries", "[]"));
+            JSONArray dismissed = new JSONArray(prefs.getString("dismissedDiscoveries", "[]"));
+            for (JSONArray list : new JSONArray[]{discoveries, dismissed}) {
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject item = list.getJSONObject(i);
+                    if (owner.equals(item.optString("owner")) && normalize(bank).equals(normalize(item.optString("bank")))
+                        && similarDiscovery(title, text, item.optString("notificationTitle"), item.optString("notificationText"))) return;
+                }
+            }
+            if (discoveries.length() >= 100) { prefs.edit().putBoolean("overflow", true).apply(); return; }
+            JSONObject item = new JSONObject();
+            item.put("id", digest(owner + "|" + bank + "|discovery|" + title + "|" + text));
+            item.put("owner", owner); item.put("fundId", fund); item.put("bank", bank);
+            item.put("timestamp", timestamp); item.put("notificationTitle", title); item.put("notificationText", text);
+            Double amount = parseAmount(text);
+            if (amount != null) item.put("amount", amount);
+            discoveries.put(item);
+            prefs.edit().putString("discoveries", discoveries.toString()).commit();
+        } } catch (Exception ignored) { /* Keep discovery local; never create a ledger entry here. */ }
+    }
+    static String normalize(String value) {
         return Normalizer.normalize(value, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
     static boolean matches(String text, String keywords) {
